@@ -10,6 +10,13 @@ from gi.repository import Gdk, GLib, Gtk, WebKit2  # noqa: E402
 URL = os.environ.get("PRETTY_URL", "http://localhost:7130/?moonraker=7125")
 DATA = os.path.expanduser("~/.local/share/pretty-screen/web")
 
+# Unhinted text: otherwise every letter snaps to a whole pixel and the spacing comes out uneven.
+look = Gtk.Settings.get_default()
+look.set_property("gtk-xft-antialias", 1)
+look.set_property("gtk-xft-hinting", 0)
+look.set_property("gtk-xft-hintstyle", "hintnone")
+look.set_property("gtk-xft-rgba", "none")
+
 data = WebKit2.WebsiteDataManager(base_data_directory=DATA, base_cache_directory=DATA + "/cache")
 context = WebKit2.WebContext.new_with_website_data_manager(data)
 context.set_cache_model(WebKit2.CacheModel.DOCUMENT_VIEWER)
