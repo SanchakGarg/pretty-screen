@@ -130,7 +130,36 @@
 .idle { display: grid; grid-template: minmax(0, 1fr) 52px / 356px minmax(0, 1fr); gap: 12px; }
 .hero { position: relative; min-height: 0; display: grid; place-items: center; }
 .hero h1 { position: absolute; left: 6px; top: 0; font-weight: 400; }
-.voron { position: absolute; right: 28px; bottom: -4px; width: 296px; height: 317px; }
+.voron { position: absolute; right: 8px; bottom: -6px; width: 324px; height: 346px; overflow: visible; }
+/* pen lines and a few flat tones: t is frame, m is metal, p is printed parts (in the accent), 0 darkest to 3 lightest */
+.voron .ink { fill: none; stroke: #c9ced3; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.voron .ink.thick { stroke: #eceef0; stroke-width: 4.2; }
+.voron .ink.fine { stroke: #a3a9af; stroke-width: 1.7; }
+.voron .ink.faint { stroke: #737a82; stroke-width: 1.5; }
+.voron .ink.specks { stroke: #a3a9af; stroke-width: 2.6; }
+.t0 { fill: #0e0f10; } .t1 { fill: #1b1d1f; } .t2 { fill: #26292c; } .t3 { fill: #34383c; }
+.m1 { fill: #2b2f33; } .m2 { fill: #3d4247; } .m3 { fill: #565c63; }
+.p1 { fill: color-mix(in srgb, var(--accent-text) 24%, #131415); } .p2 { fill: color-mix(in srgb, var(--accent-text) 42%, #131415); } .p3 { fill: color-mix(in srgb, var(--accent-text) 58%, #131415); }
+.wall { fill: #17191b; } .wall.side { fill: #131416; } .wall.floor { fill: #1d2022; }
+.strip { fill: #3b3f43; }
+.lit .wall { fill: #3a352b; } .lit .wall.side { fill: #2f2b24; } .lit .wall.floor { fill: #454034; }
+.lit .strip { fill: #fff3d6; }
+.rays { fill: none; stroke: #ffe2a3; stroke-width: 2.4; stroke-linecap: round; }
+.sheet-top { fill: #2f3337; }
+.lit .sheet-top { fill: #57503f; }
+.warm .sheet-top { fill: #6b4128; }
+.tube { fill: none; stroke: #26292c; stroke-width: 10; }
+.nozzle-tip { fill: #b08a45; stroke: #eceef0; stroke-width: 2; stroke-linejoin: round; }
+.hot .nozzle-tip { fill: var(--hot); }
+.tap { outline: none; cursor: default; }
+.tap-area { fill: transparent; }
+.tap-line { fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; }
+.tap-mark { fill: var(--raised); stroke: var(--text); stroke-width: 2.6; }
+.tap .icon { color: var(--text); }
+.hot .tap.nozzle .icon, .warm .tap.bed .icon { color: var(--hot); }
+.tap:active .tap-area { fill: rgba(255, 255, 255, 0.16); }
+.tap:active .tap-mark { fill: var(--pressed); }
+.tap:focus-visible .tap-mark { stroke-width: 7; }
 .under-hero { padding-left: 196px; display: grid; }
 .idle-side { grid-area: 1 / 2 / 3 / 3; min-height: 0; display: grid; grid-template-rows: 1fr 1fr 52px; gap: 12px; }
 .idle-rows { grid-template-rows: 1fr 1fr; }
@@ -215,10 +244,15 @@
 .reading i { flex: 1; color: var(--dim); }
 .reading.over { border-color: var(--bad); }
 .reading.over b { color: var(--bad); }
+.standing { height: 28px; padding: 0 14px; display: flex; align-items: center; gap: 6px; }
+.device .standing b { font-size: 20px; font-weight: 400; }
+.standing i { color: var(--dim); }
+.standing span { flex: 1; text-align: right; color: var(--dim); }
+.standing.heating .icon, .standing.heating span { color: var(--hot); }
 .presets { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .device .presets .btn { padding: 0 6px; background: none; }
 .keys-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.device .key { display: grid; place-items: center; height: 58px; border-radius: 18px; background: #35393d; font-size: 22px; text-align: center; }
+.device .key { display: grid; place-items: center; height: 54px; border-radius: 18px; background: #35393d; font-size: 22px; text-align: center; }
 .device .key:active { background: #4b5056; }
 .device .key.small { font-size: 18px; }
 .keyboard { display: grid; gap: 6px; }

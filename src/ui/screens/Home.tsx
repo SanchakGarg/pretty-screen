@@ -5,7 +5,8 @@ import { Button, Confirm, Thumb } from "../parts/controls";
 import { Icon } from "../parts/Icon";
 import { EmergencyStop, MotorsOff } from "../parts/Safety";
 import { SpoolArt } from "../parts/Spool";
-import { Voron } from "../parts/Voron";
+import { TempPad } from "../parts/TempPad";
+import { Voron, type Part } from "../parts/Voron";
 import { act, go, isFree, nav, useBeat, useP, usePrinter } from "../store";
 import { SkipObject } from "./SkipObject";
 
@@ -36,10 +37,12 @@ function Stopped() {
 
 function Idle() {
   const last = useP((s) => s.lastFile), free = useP(isFree);
+  const [part, setPart] = useState<Part | null>(null);
   const words = useP((s) => (s.filament ? (s.filament.kind === "load" ? "Loading filament" : "Unloading filament") : s.moving || s.stage ? (s.stage ?? "Moving") : "Ready"));
   return (
     <div class="home-view idle">
-      <section class="hero"><h1>{words}</h1><Voron /></section>
+      <section class="hero"><h1>{words}</h1><Voron onPart={setPart} /></section>
+      {part && <TempPad which={part} onClose={() => setPart(null)} />}
       <div class="under-hero"><MotorsOff /></div>
       <div class="idle-side">
         <div class="card ruled cells two"><HeatCell which="nozzle" /><HeatCell which="bed" /><FanCell /><LightCell /></div>

@@ -80,8 +80,9 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, onDone, 
 }
 
 /** Asks for a whole number, for temperatures. */
-export function Keypad({ title, unit = "°C", max, start, presets, onSet, onClose, zeroText = "Turn off" }: {
+export function Keypad({ title, unit = "°C", max, start, presets, onSet, onClose, zeroText = "Turn off", above, off }: {
   title: string; unit?: string; max: number; min?: number; start: number; presets: { text: string; value: number }[]; onSet: (v: number) => void; onClose: () => void; zeroText?: string | null;
+  /** how things are now */ above?: ComponentChildren; /** nothing can be set at the moment */ off?: boolean;
 }) {
   const [typed, setTyped] = useState("");
   const value = typed === "" ? start : Number(typed);
@@ -89,12 +90,13 @@ export function Keypad({ title, unit = "°C", max, start, presets, onSet, onClos
   const key = (d: string) => setTyped((t) => (t.length >= 3 ? t : t === "0" ? d : t + d));
   return (
     <Overlay label={title} side onClose={onClose}>
-      <SideHead title={title} onClose={onClose}><Button tone="main" off={over} onPress={() => onSet(value)}>Set</Button></SideHead>
+      <SideHead title={title} onClose={onClose}><Button tone="main" off={over || off} onPress={() => onSet(value)}>Set</Button></SideHead>
+      {above}
       <p class={`reading ${typed === "" ? "untouched" : ""} ${over ? "over" : ""}`}><b>{value}</b><i>{unit}</i><span class={over ? "bad" : "dim"}>{over ? `The most is ${max}` : `Up to ${max}`}</span></p>
-      <div class="presets">{presets.map((p) => <Button key={p.text} onPress={() => onSet(p.value)}>{p.text}</Button>)}</div>
+      <div class="presets">{presets.map((p) => <Button key={p.text} off={off} onPress={() => onSet(p.value)}>{p.text}</Button>)}</div>
       <div class="keys-pad">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => <button type="button" class="key" key={d} onClick={() => key(d)}>{d}</button>)}
-        {zeroText ? <button type="button" class="key small" onClick={() => onSet(0)}>{zeroText}</button> : <span />}
+        {zeroText ? <button type="button" class="key small" disabled={off} onClick={() => onSet(0)}>{zeroText}</button> : <span />}
         <button type="button" class="key" onClick={() => key("0")}>0</button>
         <button type="button" class="key" aria-label="Delete" onClick={() => setTyped((t) => t.slice(0, -1))}><Icon name="erase" /></button>
       </div>
