@@ -296,6 +296,22 @@ def test_settings_ranges(idle, mq):
     assert all(re.fullmatch(r"M(104|140|106|220) S\d+", c[1]["script"]) for c in idle.called("printer.gcode.script"))
 
 
+def test_light(idle, mq):
+    assert mq.state(lambda d: d["light"] is True, 6)
+    for bad in ("on", 1, None):
+        assert not mq.cmd("set_light", on=bad)["ok"]
+    assert mq.cmd("set_light", on=False)["ok"]
+    assert mq.state(lambda d: d["light"] is False, 6)
+    assert mq.cmd("set_light", on=True)["ok"]
+    assert idle.called("printer.gcode.script")[-1][1] == {"script": "IDLE_CHAMBER_LIGHT"}
+    assert mq.state(lambda d: d["light"] is True, 6)
+    idle.strip = "off"  # switched by someone else
+    assert mq.state(lambda d: d["light"] is False, 8)
+    idle.strip = None
+    assert mq.state(lambda d: d["light"] is None, 8)
+    assert not mq.cmd("set_light", on=True)["ok"]
+
+
 def test_set_filament_rules(idle, mq):
     for bad in ({**SPOOL, "extra": 1}, {**SPOOL, "type": "Nylon"}, {**SPOOL, "colour": "red"}, {**SPOOL, "nozzle": 400}, {**SPOOL, "nozzle": "220"}, {**SPOOL, "brand": ""}, {**SPOOL, "colourName": "x" * 40}, "PLA", 5,
                 {k: v for k, v in SPOOL.items() if k != "brand"}, {**SPOOL, "brand": "a\nb"}):

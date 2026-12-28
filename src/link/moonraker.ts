@@ -77,7 +77,7 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
 
   // ---- transport ----
   let sock: WebSocketLike | null = null, gen = 0, nextId = 0, backoff = 1000, disposed = false, everOpen = false;
-  let pingTimer: ReturnType<typeof setInterval> | null = null, retryTimer: ReturnType<typeof setTimeout> | null = null, poll: ReturnType<typeof setInterval> | null = null;
+  let pingTimer: ReturnType<typeof setInterval> | null = null, retryTimer: ReturnType<typeof setTimeout> | null = null, poll: ReturnType<typeof setInterval> | null = null, shared: ReturnType<typeof setInterval> | null = null;
   const calls = new Map<number, { ok: (v: J) => void; bad: (e: Error) => void; timer: ReturnType<typeof setTimeout> | null }>();
 
   function rpc(method: string, params?: J, timeout: number | null = RPC_MS): Promise<J> {
@@ -114,6 +114,7 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
     if (ws) { ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch { /* already closed */ } }
     if (pingTimer) clearInterval(pingTimer); pingTimer = null;
     if (poll) clearInterval(poll); poll = null;
+    if (shared) clearInterval(shared); shared = null;
     failAll();
     jogGoal = null; jogs = 0; pending.clear(); run = null; runWatch = false;
     link = "offline"; touch();
@@ -167,8 +168,25 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
     if (gen !== my) return;
     klippy = "ready"; macroCache = null; st = {}; prep.lastPs = ""; applyStatus(sr.status ?? {});
     void primeConsole(); void adopt();
+    if (shared) clearInterval(shared);
+    void readShared(my); shared = setInterval(() => void readShared(my), 3000);
   }
   let pretty: J = {};
+  /** The light and the spool can be changed from elsewhere (the portal over MQTT, a print's own macros), and Moonraker does not announce either. */
+  let touchedLight = 0, touchedSpool = 0;
+  async function readShared(my: number) {
+    if (gen !== my || link !== "online" || klippy !== "ready") return;
+    const t = Date.now();
+    const [strips, saved] = await Promise.allSettled([rpc("machine.wled.strips"), readSpool()]);
+    if (gen !== my) return;
+    let changed = false;
+    if (strips.status === "fulfilled" && touchedLight < t) {
+      const chamber = obj(obj(strips.value).strips).chamber;
+      if (chamber && !chamber.error && (chamber.status === "on") !== lightOn) { lightOn = chamber.status === "on"; changed = true; }
+    }
+    if (saved.status === "fulfilled" && !run && touchedSpool < t && JSON.stringify(saved.value) !== JSON.stringify(spool)) { spool = saved.value; changed = true; }
+    if (changed) touch();
+  }
 
   // ---- incoming ----
   function receive(raw: unknown) {
@@ -511,7 +529,7 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
   async function saveSpoolDb(s: Spool | null) {
     if (s) await rpc("server.database.post_item", { namespace: NS, key: "spool", value: s });
     else await rpc("server.database.delete_item", { namespace: NS, key: "spool" }).catch((e) => { if (!/not found/i.test(say(e))) throw e; });
-    spool = s; touch();
+    spool = s; touchedSpool = Date.now(); touch();
   }
   /** A screen that reloaded during a load or unload: find the macro in the console history and pick the run up again. */
   async function adopt() {
@@ -695,7 +713,7 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
         }
       } else if (macro("set_nozzle_leds_on") && macro("set_nozzle_leds_off")) await script("other", on ? "set_nozzle_leds_on" : "set_nozzle_leds_off");
       else throw new Error("This printer has no light I can switch.");
-      lightOn = on; touch();
+      lightOn = on; touchedLight = Date.now(); touch();
     },
     async setSpeed(mode) {
       ready();
@@ -729,6 +747,7 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
       if (pingTimer) clearInterval(pingTimer);
       if (consoleTimer) clearInterval(consoleTimer);
       if (poll) clearInterval(poll);
+      if (shared) clearInterval(shared);
       failAll(); listeners.clear(); trouble.clear(); consoleL.clear();
       const ws = sock; sock = null;
       if (ws) { ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch { /* closed */ } }

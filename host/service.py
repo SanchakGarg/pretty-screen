@@ -18,7 +18,7 @@ TEXT_RE = re.compile(r"[^\x00-\x1f\x7f]{1,32}")
 COLOUR_RE = re.compile(r"#[0-9A-Fa-f]{6}")
 SPOOL_KEYS = {"brand", "type", "colourName", "colour", "nozzle"}
 COMMANDS = {"get": ((), ()), "files": ((), ()), "print": (("file",), ()), "pause": ((), ()), "resume": ((), ()), "stop": ((), ()),
-            "set_nozzle": (("temp",), ()), "set_bed": (("temp",), ()), "set_fan": (("percent",), ()), "set_speed": (("mode",), ()), "set_filament": (("filament",), ())}
+            "set_nozzle": (("temp",), ()), "set_bed": (("temp",), ()), "set_fan": (("percent",), ()), "set_speed": (("mode",), ()), "set_light": (("on",), ()), "set_filament": (("filament",), ())}
 
 
 class Refuse(Exception):
@@ -139,7 +139,7 @@ class Bridge:
         self.cfg, self.store = cfg, store
         self.t_report = f"device/{cfg.serial}/report"
         self.t_request = f"device/{cfg.serial}/request"
-        self.st, self.ws, self.klippy, self.spool = {}, None, None, None
+        self.st, self.ws, self.klippy, self.spool, self.light = {}, None, None, None, None
         self.rid, self.futs, self.meta = 0, {}, {}
         self.last, self.last_at, self.last_full = None, 0.0, 0.0
         self.cmd_lock = asyncio.Lock()
@@ -232,6 +232,7 @@ class Bridge:
             names = ("print_stats", "virtual_sdcard", "display_status", "extruder", "heater_bed", "fan", "gcode_move", "toolhead", "idle_timeout", "pause_resume", "webhooks")
             self.st = (await self.rpc("printer.objects.subscribe", {"objects": {k: None for k in names}})).get("status", {})
             await self.read_spool()
+            await self.read_light()
             self.publish_soon()
         except (ConnectionError, RuntimeError) as e:
             log.info("init: %s", e)
@@ -280,6 +281,16 @@ class Bridge:
             raise
         except Exception:
             self.spool = None
+
+    async def read_light(self):
+        """Moonraker keeps track of the chamber strip, whoever switched it (a print does too). None: no strip to switch."""
+        try:
+            s = ((await self.rpc("machine.wled.strips")).get("strips") or {}).get("chamber")
+            self.light = s.get("status") == "on" if s and not s.get("error") else None
+        except ConnectionError:
+            raise
+        except Exception:
+            self.light = None
 
     async def get_meta(self, path):
         if path not in self.meta:
@@ -344,7 +355,7 @@ class Bridge:
         return {"online": True, "serial": self.cfg.serial, "state": phase, "stage": stage,
                 "error": (self.g("webhooks", "state_message", None) or self.g("print_stats", "message", None) or "Klipper is not ready") if phase == "error" else None,
                 "progress": round(prog, 3), "layer": layer, "layers": layers, "elapsed": elapsed, "remaining": remaining, "file": fname,
-                "nozzle": heat("extruder"), "bed": heat("heater_bed"), "fan": round(self.g("fan", "speed", 0) * 100),
+                "nozzle": heat("extruder"), "bed": heat("heater_bed"), "fan": round(self.g("fan", "speed", 0) * 100), "light": self.light,
                 "speed": {"percent": pct, "mode": next((k for k, v in SPEEDS.items() if v == pct), None)},
                 "position": {"x": round(pos[0], 1), "y": round(pos[1], 1), "z": round(pos[2], 1)} if pos and self.homed() else None,
                 "filament": dict(self.spool, family=FAMILY[self.spool["type"]]) if self.spool else None}
@@ -369,8 +380,9 @@ class Bridge:
             n += 1
             try:
                 if self.ws and self.klippy == "ready":
-                    if n % 10 == 0:
+                    if n % 3 == 0:
                         await self.read_spool()
+                        await self.read_light()
                     fn = self.g("print_stats", "filename", "")
                     if fn and fn not in self.meta:
                         try:
@@ -513,6 +525,22 @@ class Bridge:
         if not isinstance(m["mode"], str) or m["mode"] not in SPEEDS:
             raise Refuse("Unknown mode.")
         await self.script(f"M220 S{SPEEDS[m['mode']]}")
+
+    async def c_set_light(self, m):
+        if not isinstance(m["on"], bool):
+            raise Refuse("Use true or false.")
+        self.need_ready()
+        if self.light is None:
+            raise Refuse("No light to switch.")
+        if m["on"]:
+            await self.script("PRINTING_CHAMBER_LIGHT" if self.phase_stage()[0] in ("preparing", "printing") else "IDLE_CHAMBER_LIGHT")
+        else:
+            try:
+                await self.rpc("machine.wled.off", {"chamber": ""})
+            except RuntimeError as e:
+                if "brightness" not in str(e):  # Moonraker trips over reading the strip back, after it has gone off
+                    raise
+        await self.read_light()
 
     async def c_set_filament(self, m):
         self.need_ready()

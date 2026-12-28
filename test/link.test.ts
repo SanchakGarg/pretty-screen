@@ -374,6 +374,13 @@ describe("simple controls", () => {
     expect(p.get().light).toBe(true);
     p.dispose();
   });
+  it("follows the light and the spool when something else changes them", async () => {
+    const { p, srv } = await rig();
+    srv.handlers["machine.wled.strips"] = () => ({ strips: { chamber: { status: "off", error: null } } });
+    srv.db["pretty_screen/spool"] = { brand: "eSUN", type: "PETG", colourName: "Blue", colour: "#2f74d0", nozzle: 245 };
+    await vi.waitFor(() => { expect(p.get().light).toBe(false); expect(p.get().spool?.type).toBe("PETG"); }, { timeout: 4500 });
+    p.dispose();
+  });
   it("light without the chamber macro uses the nozzle LED macros, and is refused with neither", async () => {
     const a = await rig((s) => { s.macros = ["set_nozzle_leds_on", "set_nozzle_leds_off"]; });
     await a.p.setLight(false); await a.p.setLight(true);

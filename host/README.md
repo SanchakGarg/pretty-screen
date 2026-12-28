@@ -18,7 +18,7 @@ mosquitto_sub -h printer.local -p 8883 --cafile pretty-screen.crt --insecure -u 
 ### Report
 
 JSON, retained: a full state at start, on `get`, every 5 minutes at most, and on changes, at most once a second. `online:false` means the printer or the service is gone.
-Fields: `online, serial, state` (idle, preparing, printing, paused, done, cancelled, error)`, stage, error, progress` (0 to 1)`, layer, layers, elapsed, remaining` (seconds)`, file, nozzle{now,target}, bed{now,target}, fan` (percent)`, speed{percent,mode}, position{x,y,z}` (null until homed)`, filament` (`type, family, brand, colourName, colour, nozzle`, or null)`, time`.
+Fields: `online, serial, state` (idle, preparing, printing, paused, done, cancelled, error)`, stage, error, progress` (0 to 1)`, layer, layers, elapsed, remaining` (seconds)`, file, nozzle{now,target}, bed{now,target}, fan` (percent)`, light` (true, false, or null without a chamber light)`, speed{percent,mode}, position{x,y,z}` (null until homed)`, filament` (`type, family, brand, colourName, colour, nozzle`, or null)`, time`.
 Replies come on the same topic: `{"reply":{"sequence_id","command","ok","message","data"?}}`.
 
 ### Requests
@@ -34,6 +34,7 @@ Publish to `device/<serial>/request`: `{"sequence_id":"1","command":"..."}`. Abo
 | `set_nozzle` / `set_bed` | `temp` as a whole number, 0 to 270 / 0 to 120 |
 | `set_fan` | `percent` 0 to 100 |
 | `set_speed` | `mode`: silent, standard, sport, ludicrous |
+| `set_light` | `on`: true or false. The chamber light |
 | `set_filament` | `filament`: `{brand,type,colourName,colour,nozzle}` or `null`. Refused while a print runs (allowed when paused) |
 
 Nothing else: no homing, jogging, loading or raw G-code.

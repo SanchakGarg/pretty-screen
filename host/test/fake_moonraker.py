@@ -21,7 +21,7 @@ class FakeMoonraker:
         self.status = copy.deepcopy(IDLE)
         self.files = {"cube.gcode": {"filament_type": "PLA", "estimated_time": 3600, "layer_count": 100}, "sub/benchy.gcode": {"filament_type": "PETG;PETG", "estimated_time": 7200},
                       "plain.gcode": {}}
-        self.db, self.calls, self.klippy = {}, [], "ready"
+        self.db, self.calls, self.klippy, self.strip = {}, [], "ready", "on"
 
     def _run(self):
         self.loop = asyncio.new_event_loop()
@@ -120,6 +120,13 @@ class FakeMoonraker:
             self.status["pause_resume"]["is_paused"] = ps["state"] == "paused"
             self._after = [{"jsonrpc": "2.0", "method": "notify_status_update", "params": [{"print_stats": ps, "pause_resume": self.status["pause_resume"]}, 1.0]}]
             return "ok"
+        if method == "machine.wled.strips":
+            return {"strips": {"chamber": {"strip": "chamber", "status": self.strip, "error": None}} if self.strip else {}}
+        if method == "machine.wled.off":
+            self.strip = "off"
+            raise KeyError("'StripHttp' object has no attribute 'brightness'")
         if method == "printer.gcode.script":
+            if p["script"].endswith("_CHAMBER_LIGHT"):
+                self.strip = "on"
             return "ok"
         raise KeyError(method)
