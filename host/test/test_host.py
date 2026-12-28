@@ -308,8 +308,11 @@ def test_light(idle, mq):
     idle.strip = "off"  # switched by someone else
     assert mq.state(lambda d: d["light"] is False, 8)
     idle.strip = None
-    assert mq.state(lambda d: d["light"] is None, 8)
-    assert not mq.cmd("set_light", on=True)["ok"]
+    assert mq.state(lambda d: d["light"] is None, 8)  # the controller lost its power
+    before = len(idle.called("printer.gcode.script"))
+    r = mq.cmd("set_light", on=True)
+    assert not r["ok"] and "does not answer" in r["message"]
+    assert len(idle.called("printer.gcode.script")) == before
 
 
 def test_set_filament_rules(idle, mq):

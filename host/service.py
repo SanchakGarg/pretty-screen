@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pretty Screen host: serves the screen page on localhost and offers the printer over MQTT behind an access code."""
 import argparse, asyncio, json, logging, math, os, re, secrets, shlex, signal, socket, subprocess, sys, time
-from aiohttp import ClientSession, WSMsgType, web
+from aiohttp import ClientSession, ClientTimeout, WSMsgType, web
 import paho.mqtt.client as mqtt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wifi as wifimod
@@ -139,7 +139,8 @@ class Bridge:
         self.cfg, self.store = cfg, store
         self.t_report = f"device/{cfg.serial}/report"
         self.t_request = f"device/{cfg.serial}/request"
-        self.st, self.ws, self.klippy, self.spool, self.light = {}, None, None, None, None
+        self.st, self.ws, self.klippy, self.spool = {}, None, None, None
+        self.strip, self.light = None, None  # the chamber strip's own address, and what it last said
         self.rid, self.futs, self.meta = 0, {}, {}
         self.last, self.last_at, self.last_full = None, 0.0, 0.0
         self.cmd_lock = asyncio.Lock()
@@ -181,6 +182,7 @@ class Bridge:
     # Moonraker
     async def run(self):
         asyncio.create_task(self.ticker())
+        asyncio.create_task(self.light_loop())
         while True:
             try:
                 await self.session()
@@ -232,7 +234,7 @@ class Bridge:
             names = ("print_stats", "virtual_sdcard", "display_status", "extruder", "heater_bed", "fan", "gcode_move", "toolhead", "idle_timeout", "pause_resume", "webhooks")
             self.st = (await self.rpc("printer.objects.subscribe", {"objects": {k: None for k in names}})).get("status", {})
             await self.read_spool()
-            await self.read_light()
+            await self.find_strip()
             self.publish_soon()
         except (ConnectionError, RuntimeError) as e:
             log.info("init: %s", e)
@@ -283,14 +285,27 @@ class Bridge:
             self.spool = None
 
     async def read_light(self):
-        """Moonraker keeps track of the chamber strip, whoever switched it (a print does too). None: no strip to switch."""
+        """Asks the strip's controller itself: Moonraker only remembers what it last sent, even when nothing received it. None: no answer."""
         try:
-            s = ((await self.rpc("machine.wled.strips")).get("strips") or {}).get("chamber")
-            self.light = s.get("status") == "on" if s and not s.get("error") else None
-        except ConnectionError:
-            raise
+            async with ClientSession(timeout=ClientTimeout(total=2)) as cs, cs.get(self.strip + "/json/state") as r:
+                on = (await r.json(content_type=None)).get("on")
+            self.light = on if isinstance(on, bool) else None
         except Exception:
             self.light = None
+
+    async def find_strip(self):
+        """The chamber strip from Moonraker's own settings, if it is one we can ask."""
+        try:
+            c = ((await self.rpc("server.config")).get("config") or {}).get("wled chamber") or {}
+        except RuntimeError:
+            c = {}
+        self.strip = f"{c.get('protocol', 'http')}://{c['address']}:{c.get('port', 80)}" if c.get("address") else None
+
+    async def light_loop(self):
+        while True:
+            if self.strip and self.ws:
+                await self.read_light()
+            await asyncio.sleep(3 if self.light is not None else 10)
 
     async def get_meta(self, path):
         if path not in self.meta:
@@ -352,10 +367,10 @@ class Bridge:
         pos = self.g("toolhead", "position", None)
         pct = round(self.g("gcode_move", "speed_factor", 1) * 100)
         heat = lambda o: {"now": round(self.g(o, "temperature", 0), 1), "target": round(self.g(o, "target", 0))}
-        return {"online": True, "serial": self.cfg.serial, "state": phase, "stage": stage,
+        return {"online": True, **({"light": self.light} if self.strip else {}), "serial": self.cfg.serial, "state": phase, "stage": stage,
                 "error": (self.g("webhooks", "state_message", None) or self.g("print_stats", "message", None) or "Klipper is not ready") if phase == "error" else None,
                 "progress": round(prog, 3), "layer": layer, "layers": layers, "elapsed": elapsed, "remaining": remaining, "file": fname,
-                "nozzle": heat("extruder"), "bed": heat("heater_bed"), "fan": round(self.g("fan", "speed", 0) * 100), "light": self.light,
+                "nozzle": heat("extruder"), "bed": heat("heater_bed"), "fan": round(self.g("fan", "speed", 0) * 100),
                 "speed": {"percent": pct, "mode": next((k for k, v in SPEEDS.items() if v == pct), None)},
                 "position": {"x": round(pos[0], 1), "y": round(pos[1], 1), "z": round(pos[2], 1)} if pos and self.homed() else None,
                 "filament": dict(self.spool, family=FAMILY[self.spool["type"]]) if self.spool else None}
@@ -382,7 +397,6 @@ class Bridge:
                 if self.ws and self.klippy == "ready":
                     if n % 3 == 0:
                         await self.read_spool()
-                        await self.read_light()
                     fn = self.g("print_stats", "filename", "")
                     if fn and fn not in self.meta:
                         try:
@@ -530,8 +544,11 @@ class Bridge:
         if not isinstance(m["on"], bool):
             raise Refuse("Use true or false.")
         self.need_ready()
-        if self.light is None:
+        if not self.strip:
             raise Refuse("No light to switch.")
+        await self.read_light()
+        if self.light is None:
+            raise Refuse("The chamber light does not answer. Check that its controller has power.")
         if m["on"]:
             await self.script("PRINTING_CHAMBER_LIGHT" if self.phase_stage()[0] in ("preparing", "printing") else "IDLE_CHAMBER_LIGHT")
         else:

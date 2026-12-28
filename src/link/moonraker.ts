@@ -173,17 +173,24 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
   }
   let pretty: J = {};
   /** The light and the spool can be changed from elsewhere (the portal over MQTT, a print's own macros), and Moonraker does not announce either. */
-  let touchedLight = 0, touchedSpool = 0;
+  let touchedLight = 0, touchedSpool = 0, stripUrl: string | null | undefined;
+  /** What the chamber strip's own controller says: Moonraker only remembers what it last sent. null: no answer; undefined: no strip we can ask. */
+  async function askStrip(): Promise<boolean | null | undefined> {
+    if (stripUrl === undefined) {
+      try { const c = obj(obj((await rpc("server.config")).config)["wled chamber"]); stripUrl = typeof c.address === "string" ? `${c.protocol ?? "http"}://${c.address}:${c.port ?? 80}/json/state` : null; }
+      catch { return undefined; }
+    }
+    if (!stripUrl) return undefined;
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 2000);
+    try { const on = (await (await fetch(stripUrl, { signal: ctl.signal })).json()).on; return typeof on === "boolean" ? on : null; } catch { return null; } finally { clearTimeout(timer); }
+  }
   async function readShared(my: number) {
     if (gen !== my || link !== "online" || klippy !== "ready") return;
     const t = Date.now();
-    const [strips, saved] = await Promise.allSettled([rpc("machine.wled.strips"), readSpool()]);
+    const [strip, saved] = await Promise.allSettled([askStrip(), readSpool()]);
     if (gen !== my) return;
     let changed = false;
-    if (strips.status === "fulfilled" && touchedLight < t) {
-      const chamber = obj(obj(strips.value).strips).chamber;
-      if (chamber && !chamber.error && (chamber.status === "on") !== lightOn) { lightOn = chamber.status === "on"; changed = true; }
-    }
+    if (strip.status === "fulfilled" && typeof strip.value === "boolean" && touchedLight < t && strip.value !== lightOn) { lightOn = strip.value; changed = true; }
     if (saved.status === "fulfilled" && !run && touchedSpool < t && JSON.stringify(saved.value) !== JSON.stringify(spool)) { spool = saved.value; changed = true; }
     if (changed) touch();
   }
@@ -706,6 +713,7 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
       ready();
       const printing = running();
       if (macro("IDLE_CHAMBER_LIGHT")) {
+        if ((await askStrip()) === null) throw new Error("The chamber light does not answer. Check that its controller has power.");
         if (on) await script("other", printing && macro("PRINTING_CHAMBER_LIGHT") ? "PRINTING_CHAMBER_LIGHT" : "IDLE_CHAMBER_LIGHT");
         else {
           try { const r = await rpc("machine.wled.off", { chamber: "" }); if (obj(r).chamber?.error) throw new Error("The light strip was not found."); }

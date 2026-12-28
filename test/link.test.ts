@@ -375,10 +375,15 @@ describe("simple controls", () => {
     p.dispose();
   });
   it("follows the light and the spool when something else changes them", async () => {
-    const { p, srv } = await rig();
-    srv.handlers["machine.wled.strips"] = () => ({ strips: { chamber: { status: "off", error: null } } });
+    const { p, srv } = await rig((s) => { s.handlers["server.config"] = () => ({ config: { "wled chamber": { address: "strip.test", port: 80, protocol: "http" } } }); });
+    let answers = true;
+    vi.stubGlobal("fetch", async (url: string) => { expect(url).toBe("http://strip.test:80/json/state"); if (!answers) throw new Error("gone"); return { json: async () => ({ on: false }) }; });
     srv.db["pretty_screen/spool"] = { brand: "eSUN", type: "PETG", colourName: "Blue", colour: "#2f74d0", nozzle: 245 };
     await vi.waitFor(() => { expect(p.get().light).toBe(false); expect(p.get().spool?.type).toBe("PETG"); }, { timeout: 4500 });
+    answers = false;
+    expect(await err(p.setLight(true))).toMatch(/does not answer/);
+    expect(srv.scripts()).toEqual([]);
+    vi.unstubAllGlobals();
     p.dispose();
   });
   it("light without the chamber macro uses the nozzle LED macros, and is refused with neither", async () => {

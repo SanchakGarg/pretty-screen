@@ -35,6 +35,7 @@ class FakeMoonraker:
         async def go():
             app = web.Application()
             app.router.add_get("/websocket", self.ws)
+            app.router.add_get("/json/state", self.light)  # stands in for the strip's controller
             self.runner = web.AppRunner(app)
             await self.runner.setup()
             await web.TCPSite(self.runner, "127.0.0.1", self.port, reuse_address=True).start()
@@ -70,6 +71,9 @@ class FakeMoonraker:
 
     def called(self, method):
         return [c for c in self.calls if c[0] == method]
+
+    async def light(self, req):
+        return web.json_response({"on": self.strip == "on"}) if self.strip else web.Response(status=502, text="gone")
 
     async def ws(self, req):
         ws = web.WebSocketResponse()
@@ -120,8 +124,8 @@ class FakeMoonraker:
             self.status["pause_resume"]["is_paused"] = ps["state"] == "paused"
             self._after = [{"jsonrpc": "2.0", "method": "notify_status_update", "params": [{"print_stats": ps, "pause_resume": self.status["pause_resume"]}, 1.0]}]
             return "ok"
-        if method == "machine.wled.strips":
-            return {"strips": {"chamber": {"strip": "chamber", "status": self.strip, "error": None}} if self.strip else {}}
+        if method == "server.config":
+            return {"config": {"wled chamber": {"address": "127.0.0.1", "port": self.port, "protocol": "http"}}}
         if method == "machine.wled.off":
             self.strip = "off"
             raise KeyError("'StripHttp' object has no attribute 'brightness'")

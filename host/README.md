@@ -18,7 +18,7 @@ mosquitto_sub -h printer.local -p 8883 --cafile pretty-screen.crt --insecure -u 
 ### Report
 
 JSON, retained: a full state at start, on `get`, every 5 minutes at most, and on changes, at most once a second. `online:false` means the printer or the service is gone.
-Fields: `online, serial, state` (idle, preparing, printing, paused, done, cancelled, error)`, stage, error, progress` (0 to 1)`, layer, layers, elapsed, remaining` (seconds)`, file, nozzle{now,target}, bed{now,target}, fan` (percent)`, light` (true, false, or null without a chamber light)`, speed{percent,mode}, position{x,y,z}` (null until homed)`, filament` (`type, family, brand, colourName, colour, nozzle`, or null)`, time`.
+Fields: `online, serial, state` (idle, preparing, printing, paused, done, cancelled, error)`, stage, error, progress` (0 to 1)`, layer, layers, elapsed, remaining` (seconds)`, file, nozzle{now,target}, bed{now,target}, fan` (percent)`, light` (true or false; null while its controller does not answer; missing without a chamber light)`, speed{percent,mode}, position{x,y,z}` (null until homed)`, filament` (`type, family, brand, colourName, colour, nozzle`, or null)`, time`.
 Replies come on the same topic: `{"reply":{"sequence_id","command","ok","message","data"?}}`.
 
 ### Requests
