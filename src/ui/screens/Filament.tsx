@@ -19,12 +19,11 @@ function Resting() {
   const close = () => setOpen(null);
   return (
     <section class="card reel">
-      <SpoolArt colour={spool?.colour ?? null} size={280} />
+      <div class="reel-art"><SpoolArt colour={spool?.colour ?? null} size={284} /></div>
       <div class="reel-text">
         {spool ? <>
           <h1>{spool.type}</h1>
-          <p class="reel-colour"><i style={{ background: spool.colour }} />{spool.colourName}</p>
-          <dl class="pairs"><dt>Brand</dt><dd>{spool.brand}</dd><dt>Nozzle</dt><dd>{spool.nozzle} °C</dd></dl>
+          <dl class="pairs"><dt>Colour</dt><dd><i class="dot" style={{ background: spool.colour }} />{spool.colourName}</dd><dt>Brand</dt><dd>{spool.brand}</dd><dt>Nozzle</dt><dd>{spool.nozzle} °C</dd></dl>
         </> : <>
           <h1>Nothing saved</h1>
           <p class="dim">Load a filament, or choose the one that is already in.</p>
@@ -54,16 +53,15 @@ function Running() {
   const beat = useBeat(!!run, 1000);
   if (!run) return null;
   const at = run.steps.indexOf(run.step);
-  const moving = run.step === "feed" || run.step === "purge" ? "in" : run.step === "pull" ? "out" : null;
   return (
     <section class="card reel">
-      <SpoolArt colour={spool?.colour ?? null} size={280} turning={moving} />
+      <div class="reel-art"><SpoolArt colour={spool?.colour ?? null} size={284} /></div>
       <div class="reel-text">
         <h1>{run.kind === "load" ? "Loading" : "Unloading"} {spool?.type}</h1>
         <ol class="steps">
           {run.steps.map((s, i) => (
             <li key={s} class={i < at || run.step === "done" ? "past" : i === at ? "now" : ""}>
-              <span class="step-mark">{i < at || run.step === "done" ? <Icon name="check" size={20} /> : i === at ? <i style={{ opacity: beat % 2 ? 0.4 : 1 }} /> : null}</span>
+              <span class="step-mark">{i < at || run.step === "done" ? <Icon name="check" size={16} /> : i === at ? <i style={{ opacity: beat % 2 ? 0.4 : 1 }} /> : null}</span>
               <span>{STEPS[s]}</span>{s === "heat" && i === at && <b>{now} of {run.heatTo} °C</b>}
             </li>
           ))}

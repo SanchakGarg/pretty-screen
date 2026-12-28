@@ -17,7 +17,7 @@ export function TypeIn({ title, start = "", caps, secret, max, min = 0, doneText
       <header class="full-head"><Button icon="back" tone="quiet" label="Back" off={!!busy} onPress={onClose} /><h2 class="one-line">{title}</h2></header>
       <div class="field">
         <div class="field-text"><span>{shown}</span><u /></div>
-        {secret && <button type="button" class={`eye ${seen ? "on" : ""}`} aria-label={seen ? "Hide the password" : "Show the password"} aria-pressed={seen} onClick={() => setSeen(!seen)}><i class="chip"><Icon name="eye" /></i></button>}
+        {secret && <button type="button" class={`eye ${seen ? "on" : ""}`} aria-label={seen ? "Hide the password" : "Show the password"} aria-pressed={seen} onClick={() => setSeen(!seen)}><Icon name="eye" /></button>}
       </div>
       {(busy || problem || note) && <p class={`field-note ${!busy && problem ? "bad" : ""}`}>{busy ?? problem ?? note}</p>}
       <fieldset disabled={!!busy}><Keyboard numbers value={text} caps={caps} max={max} doneText={doneText} doneOff={!!busy || text.length < min} onChange={setText} onDone={() => onDone(text)} /></fieldset>

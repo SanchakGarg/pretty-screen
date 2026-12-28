@@ -26,8 +26,7 @@ export function AccessPage() {
     <Page title="Access code" fixed actions={access && <Button icon="restart" off={busy} onPress={() => setAsking(true)}>{busy ? "Making a new code" : "New code"}</Button>}>
       {failed ? <Failed text="Could not read the access code" onAgain={() => void read()} /> : !access ? <p class="empty dim">Reading the code</p> : (
         <section class="card access">
-          <Code code={access.code} />
-          <p class="dim">Another program needs this code to read and control the printer over MQTT.</p>
+          <div><Code code={access.code} /><p class="dim">Another program needs this code to read and control the printer over MQTT.</p></div>
           <dl class="pairs"><dt>Address</dt><dd>{access.address}</dd><dt>Port</dt><dd>{access.port}</dd><dt>User</dt><dd>{access.user}</dd><dt>Serial</dt><dd>{access.serial}</dd></dl>
         </section>
       )}

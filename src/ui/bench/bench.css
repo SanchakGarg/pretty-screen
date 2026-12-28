@@ -1,14 +1,14 @@
 body { margin: 0; }
-.bench { min-height: 100vh; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 32px; padding: 32px; background: #c9cdd0; color: #1c1f22; font: 500 15px/1.4 "Figtree Variable", system-ui, sans-serif; }
+.bench { min-height: 100vh; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 32px; padding: 32px; background: #c9cdd0; color: #1c1f22; font: 400 15px/1.4 "HarmonyOS Sans", system-ui, sans-serif; }
 .stand { max-width: 100%; overflow: auto; }
-.bezel { box-sizing: border-box; padding: 34px; border-radius: 30px; background: #0b0c0d; }
-.bezel-screen { width: 800px; height: 480px; transform-origin: 0 0; }
+.bezel { box-sizing: border-box; padding: 28px; border-radius: 18px; background: #0b0c0d; }
+.bezel-screen { width: 860px; height: 480px; transform-origin: 0 0; }
 .panel { width: 268px; }
-.panel h1 { margin: 0 0 20px; font-size: 21px; font-weight: 700; }
+.panel h1 { margin: 0 0 20px; font-size: 21px; font-weight: 500; }
 .panel fieldset { margin: 0 0 16px; padding: 0; border: 0; }
-.panel legend { padding: 0 0 6px; font-weight: 600; }
+.panel legend { padding: 0 0 6px; font-weight: 500; }
 .panel fieldset div { display: flex; gap: 6px; }
-.panel button { flex: 1; min-height: 40px; padding: 0 12px; border: 1px solid #8d949a; border-radius: 8px; background: #eef0f1; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.panel button { flex: 1; min-height: 40px; padding: 0 12px; border: 1px solid #8d949a; border-radius: 8px; background: #eef0f1; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
 .panel button:hover:not(:disabled, [aria-pressed="true"]) { background: #fff; }
 .panel button[aria-pressed="true"] { background: #1c1f22; border-color: #1c1f22; color: #fff; }
 .panel button:disabled { color: #6a7177; border-color: #aab0b5; background: none; cursor: default; }

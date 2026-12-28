@@ -1,4 +1,3 @@
-import "@fontsource-variable/figtree/index.css";
 import { render } from "preact";
 import type { PrinterId } from "./logic/contract";
 

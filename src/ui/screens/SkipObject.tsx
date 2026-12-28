@@ -21,8 +21,8 @@ export function SkipObject({ onClose }: { onClose: () => void }) {
       <header class="full-head"><Button icon="back" tone="quiet" label="Back" onPress={onClose} /><h2>Skip an object</h2></header>
       <div class="skip">
         <svg class="bedmap" viewBox={`-6 -6 ${w + 12} ${h + 12}`} aria-label="Bed from above">
-          <rect x="-3" y="-3" width={w + 6} height={h + 6} rx="12" fill="#1a1c1e" stroke="#4a4f55" stroke-width="2" />
-          <path d={[1, 2, 3, 4, 5, 6].map((i) => `M${(w * i) / 7} 0V${h}M0 ${(h * i) / 7}H${w}`).join("")} stroke="#2c3034" stroke-width="1.5" />
+          <rect x="-3" y="-3" width={w + 6} height={h + 6} rx="16" fill="#17191a" stroke="#474c51" stroke-width="1.2" />
+          <path d={[1, 2, 3, 4, 5, 6].map((i) => `M${(w * i) / 7} 0V${h}M0 ${(h * i) / 7}H${w}`).join("")} stroke="#25282b" stroke-width="1" />
           {objects.map((o, i) => {
             if (!o.outline.length) return null; // still in the list
             const [x, y] = middle(o);
@@ -30,19 +30,19 @@ export function SkipObject({ onClose }: { onClose: () => void }) {
               <g key={o.name} class={`object ${o.skipped ? "gone" : ""} ${o.name === picked ? "picked" : ""}`} onClick={() => !o.skipped && setPicked(o.name)}>
                 <circle cx={x} cy={h - y} r="32" fill="transparent" />
                 <polygon points={o.outline.map(([a, b]) => `${a},${h - b}`).join(" ")} />
-                <text x={x} y={h - y + 8} text-anchor="middle">{i + 1}</text>
+                <text x={x} y={h - y + 7} text-anchor="middle">{i + 1}</text>
               </g>
             );
           })}
         </svg>
         <div class="skip-side">
-          <div class="scroll" ref={list}>
+          <div class="scroll" ref={list}><div class="card ruled">
             {objects.map((o, i) => (
               <button type="button" class="row" key={o.name} disabled={o.skipped} aria-pressed={o.name === picked} onClick={() => setPicked(o.name)}>
-                <b class="row-number">{i + 1}</b><span class="two-lines">{o.name}</span>{(o.skipped || o.current) && <span class="dim">{o.skipped ? "Skipped" : "Now"}</span>}
+                <b>{i + 1}</b><span class="two-lines">{o.name}</span>{(o.skipped || o.current) && <span class="dim">{o.skipped ? "Skipped" : "Now"}</span>}
               </button>
             ))}
-          </div>
+          </div></div>
           <Button big tone="danger" icon="skip" off={!chosen} onPress={() => setAsking(true)}>{chosen ? "Skip this object" : "Pick an object"}</Button>
         </div>
       </div>

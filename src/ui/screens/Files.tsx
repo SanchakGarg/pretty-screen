@@ -51,7 +51,7 @@ function FileList({ files }: { files: PrintFile[] | null }) {
 /** Only the files in view, and a row either side, are on the page. Aden has about 300. */
 function Window({ files, rows }: { files: PrintFile[]; rows: boolean }) {
   const list = useDragScroll();
-  const across = rows ? 1 : 4, tall = rows ? 63 : 194;
+  const across = rows ? 1 : 4, tall = rows ? 58 : 174;
   const [first, setFirst] = useState(Math.max(0, Math.floor(kept.top / tall) - 1));
   useLayoutEffect(() => { const el = list.current!; el.scrollTop = kept.top; setFirst(Math.max(0, Math.floor(el.scrollTop / tall) - 1)); }, [files]);
   const from = first * across, shown = files.slice(from, from + (rows ? 6 : 5) * across);
@@ -79,7 +79,7 @@ function FileDetail({ file }: { file: PrintFile }) {
       <div class="detail-text">
         <h1 class="two-lines">{file.name}</h1>
         <p class="dim">Added {ago(Date.now() - file.modified)}</p>
-        <div class="facts big-facts">
+        <div class="facts">
           {file.estimate > 0 && <span><Icon name="clock" /><b>{duration(file.estimate)}</b></span>}{file.grams > 0 && <span><Icon name="weight" /><b>{grams(file.grams)}</b></span>}
         </div>
         <dl class="pairs">

@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { DEFAULT_SETTINGS } from "../../logic/contract";
 import { ColourPicker } from "../parts/ColourPicker";
 import { Button, Confirm, Segments, Slider } from "../parts/controls";
+import { EmergencyStop, MotorsOff } from "../parts/Safety";
 import { Line, Page } from "../parts/Page";
 import { act, isFree, isPrinting, openPage, useNav, useP, usePrinter, useSettings } from "../store";
 import { AccessPage, Code, useAccess } from "./Access";
@@ -30,7 +31,7 @@ function List() {
   const [settings] = useSettings();
   const { access } = useAccess();
   return (
-    <div class="lines whole">
+    <div class="card ruled lines whole">
       <Line icon="wifi" name="Wi-Fi" onPress={() => openPage("wifi")}>{network}</Line>
       <Line icon="code" name="Commands" onPress={() => openPage("commands")}>Macros and console</Line>
       <Line icon="key" name="Access code" onPress={() => openPage("access")}>{access && <Code code={access.code} />}</Line>
@@ -47,10 +48,10 @@ function ScreenPage() {
   const [settings, save] = useSettings();
   return (
     <Page title="Screen">
-      <div class="lines">
+      <div class="card ruled lines">
         <Line name="Accent colour" onPress={() => openPage("accent")}>{settings.accent}<i class="accent-dot" /></Line>
-        <div class="card setting"><p><span>Brightness</span><b>{settings.brightness}%</b></p><Slider label="Brightness" min={20} step={5} value={settings.brightness} onChange={(brightness) => save({ brightness })} /></div>
-        <div class="card setting"><p><span>Sleep after</span></p><Segments label="Sleep after" options={SLEEPS} value={settings.sleepAfter} onPick={(sleepAfter) => save({ sleepAfter })} /></div>
+        <div class="setting"><p><span>Brightness</span><b>{settings.brightness}%</b></p><Slider label="Brightness" min={20} step={5} value={settings.brightness} onChange={(brightness) => save({ brightness })} /></div>
+        <div class="setting"><p><span>Sleep after</span></p><Segments label="Sleep after" options={SLEEPS} value={settings.sleepAfter} onPick={(sleepAfter) => save({ sleepAfter })} /></div>
       </div>
     </Page>
   );
@@ -75,22 +76,18 @@ function AccentPage() {
 
 function MachinePage() {
   const printer = usePrinter();
-  const free = useP(isFree), running = useP((s) => isPrinting(s) || !!s.filament), online = useP((s) => s.link === "online"), stopped = useP((s) => s.phase === "error");
+  const free = useP(isFree), running = useP((s) => isPrinting(s) || !!s.filament);
   const levelling = useP((s) => s.stage === "Levelling gantry");
-  const [asking, setAsking] = useState<"motors" | "restart" | "halt" | null>(null);
-  const close = () => setAsking(null);
-  const then = (action: () => Promise<void>) => () => { close(); void act(action()); };
+  const [asking, setAsking] = useState(false);
   return (
     <Page title="Machine">
-      <div class="lines">
+      <div class="card ruled lines">
         <Line icon="level" name="Level the gantry" about="Squares it to the bed, homing first if needed"><Button off={!free} onPress={() => act(printer.level())}>{levelling ? "Levelling" : "Level"}</Button></Line>
-        <Line icon="motor" name="Motors off" about={running ? "Not while the printer is working" : "Lets go of every axis, to move them by hand"}><Button off={!free} onPress={() => setAsking("motors")}>Turn off</Button></Line>
-        <Line icon="restart" name="Restart Klipper" about={running ? "Not while the printer is working" : "Heaters go off and it needs homing again"}><Button off={running} onPress={() => setAsking("restart")}>Restart</Button></Line>
-        <Line icon="halt" name="Emergency stop" about="Cuts heaters and motors at once"><Button tone="danger" off={!online || stopped} onPress={() => setAsking("halt")}>Stop now</Button></Line>
+        <Line icon="motor" name="Motors off" about={running ? "Not while the printer is working" : "Lets go of every axis, to move them by hand"}><MotorsOff>Turn off</MotorsOff></Line>
+        <Line icon="restart" name="Restart Klipper" about={running ? "Not while the printer is working" : "Heaters go off and it needs homing again"}><Button off={running} onPress={() => setAsking(true)}>Restart</Button></Line>
+        <Line icon="halt" name="Emergency stop" about="Cuts heaters and motors at once"><EmergencyStop /></Line>
       </div>
-      {asking === "motors" && <Confirm title="Turn the motors off?" yes="Turn off" danger onNo={close} onYes={then(() => printer.send("M84"))}><p>The gantry can drop, because only the motors hold it up. Keep hands and parts out from under it.</p></Confirm>}
-      {asking === "restart" && <Confirm title="Restart Klipper?" yes="Restart" onNo={close} onYes={then(() => printer.restart())}><p>The heaters turn off, and the printer needs homing again afterwards.</p></Confirm>}
-      {asking === "halt" && <Confirm title="Stop everything now?" yes="Stop now" danger onNo={close} onYes={then(() => printer.send("M112"))}><p>{running ? "This print is lost. " : ""}The gantry can drop, and Klipper needs a restart afterwards.</p></Confirm>}
+      {asking && <Confirm title="Restart Klipper?" yes="Restart" onNo={() => setAsking(false)} onYes={() => { setAsking(false); void act(printer.restart()); }}><p>The heaters turn off, and the printer needs homing again afterwards.</p></Confirm>}
     </Page>
   );
 }
@@ -98,5 +95,12 @@ function MachinePage() {
 function AboutPage() {
   const name = useP((s) => s.name), code = useP((s) => s.code), net = useP((s) => s.network), v = useP((s) => s.versions), max = useP((s) => s.limits);
   const rows: [string, string][] = [["Name", code ? `${name}, ${code}` : name], ["Wi-Fi", net.ssid], ["Address", net.ip], ["Build space", `${max.x} x ${max.y} x ${max.z} mm`], ["Hottest", `nozzle ${max.nozzle} °C, bed ${max.bed} °C`], ["Klipper", v.klipper], ["Moonraker", v.moonraker], ["Screen", v.screen]];
-  return <Page title="About"><dl class="card pairs about">{rows.filter(([, value]) => value).map(([key, value]) => <><dt>{key}</dt><dd>{value}</dd></>)}</dl></Page>;
+  return (
+    <Page title="About">
+      <section class="card ruled about">
+        <dl class="pairs">{rows.filter(([, value]) => value).map(([key, value]) => <><dt>{key}</dt><dd>{value}</dd></>)}</dl>
+        <p>This screen uses HarmonyOS Sans Fonts, © Huawei Device Co., Ltd.</p>
+      </section>
+    </Page>
+  );
 }

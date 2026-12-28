@@ -15,8 +15,10 @@ A touchscreen for Klipper printers, laid out like a Bambu Lab one: 800x480, talk
 Build, copy `dist`, `host` and `kiosk` to `~/pretty-screen`, then on the printer:
 
     ./host/install.sh SERIAL ~/pretty-screen/dist
-    ./kiosk/install.sh
+    ./kiosk/install.sh pi7      # leave pi7 out unless it is the official Raspberry Pi 7-inch display
     sudo systemctl disable --now KlipperScreen
     sudo systemctl enable --now pretty-screen
 
 A print does not start from this screen or over MQTT until the loaded filament is saved. Other programs that talk to Moonraker directly are not held to that.
+
+HarmonyOS Sans in `public/fonts` is © Huawei Device Co., Ltd., shipped unmodified under the licence beside it.

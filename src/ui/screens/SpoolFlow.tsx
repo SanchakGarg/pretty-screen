@@ -33,7 +33,7 @@ export function SpoolFlow({ kind, from, onSave, onClose }: { kind: "load" | "edi
       <header class="full-head">
         <Button icon={back ? "back" : "close"} tone="quiet" label={back ? "Back" : "Close"} onPress={() => (back ? setStep(back) : onClose())} />
         <h2>{step === "check" ? (kind === "load" ? "Ready to load" : "Save these details?") : TITLES[step]}</h2>
-        {step === "type" && <Button onPress={() => setStep("brand")} class="brand-button">Brand: {brand}</Button>}
+        {step === "type" && <Button onPress={() => setStep("brand")}>Brand: {brand}</Button>}
         {back && <Button icon="close" tone="quiet" label="Close" onPress={onClose} />}
       </header>
 
@@ -55,7 +55,7 @@ export function SpoolFlow({ kind, from, onSave, onClose }: { kind: "load" | "edi
       {step === "mix" && <div class="mix">
         <ColourPicker colour={mix.hex} onChange={(hex) => setMix({ ...mix, hex })} />
         <div class="mix-side">
-          <SpoolArt colour={mix.hex} size={150} />
+          <SpoolArt colour={mix.hex} size={190} />
           <Button icon="edit" onPress={() => setNaming("colour")}>{mix.name || "Give it a name"}</Button>
           <Button big tone="main" onPress={() => pickColour({ name: mix.name || "Custom", hex: mix.hex })}>Use this colour</Button>
         </div>
@@ -68,10 +68,10 @@ export function SpoolFlow({ kind, from, onSave, onClose }: { kind: "load" | "edi
       }} />}
 
       {step === "check" && spool && <div class="check">
-        <SpoolArt colour={spool.colour} size={230} />
+        <SpoolArt colour={spool.colour} size={290} />
         <div class="check-text">
           <h1>{spool.type}</h1>
-          <p>{spool.colourName}, {spool.brand}</p>
+          <p><i class="dot" style={{ background: spool.colour }} />{spool.colourName}, {spool.brand}</p>
           <Degrees value={nozzle} min={kindOf(spool.type).nozzleMin} max={Math.min(max, kindOf(spool.type).nozzleMax)} onChange={setNozzle} />
           {kind === "load" && <p class="note">{old && loadTemp(old, spool) > spool.nozzle ? `Heats to ${loadTemp(old, spool)} °C first, so the ${old.type} still in the nozzle melts out. ` : ""}Put the filament into the tube now. Once this starts it can't be stopped until it is done.</p>}
           <div class="answers"><Button big onPress={onClose}>Cancel</Button><Button big tone="main" icon={kind === "load" ? "load" : "check"} onPress={() => onSave(spool)}>{kind === "load" ? "Start loading" : "Save"}</Button></div>

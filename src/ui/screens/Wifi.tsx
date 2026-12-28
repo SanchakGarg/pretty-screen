@@ -21,16 +21,20 @@ export function WifiPage() {
   // What is already known shows at once; the slow look round follows by itself.
   useEffect(() => { void look(false).then(() => look(true)); }, [host]);
   const close = (changed?: boolean) => { setPicked(null); if (changed) void look(false); };
+  const joined = found?.filter((n) => n.joined) ?? [], others = found?.filter((n) => !n.joined) ?? [];
   return (
     <Page title="Wi-Fi" actions={<Button icon="restart" off={looking} onPress={() => void look(true)}>{looking ? "Looking" : "Look again"}</Button>}>
       {!found ? (failed && !looking ? <Failed text={failed} onAgain={() => void look(true)} /> : <p class="empty dim">Looking for networks</p>) : <>
-        {failed && <p class="bad list-note">{failed}</p>}
+        {failed && <p class="bad">{failed}</p>}
         {found.length === 0 && <p class="empty dim">No networks in range</p>}
-        <div class="lines">
-          {found.map((n) => n.joined
-            ? <div class="line joined" key={n.ssid}><i class="chip"><WifiBars bars={n.bars} /></i><span class="line-name"><b>{n.ssid}</b><span>Connected{ip && `, ${ip}`}</span></span>{n.secure && <Icon name="lock" size={24} />}</div>
-            : <button type="button" class="line" key={n.ssid} onClick={() => setPicked(n)}><WifiBars bars={n.bars} /><span class="line-name"><b>{n.ssid}</b></span><span class="line-value">{n.enterprise ? "Campus login" : n.saved ? "Saved" : n.secure ? "" : "Open"}</span>{n.secure && <Icon name="lock" size={24} />}</button>)}
-        </div>
+        {joined.length > 0 && <h3 class="list-name">Connected</h3>}
+        {joined.length > 0 && <div class="card ruled lines">{joined.map((n) => (
+          <div class="line joined" key={n.ssid}><WifiBars bars={n.bars} /><span class="line-name"><b>{n.ssid}</b><span>Connected{ip && `, ${ip}`}</span></span>{n.secure && <Icon name="lock" size={20} />}</div>
+        ))}</div>}
+        {others.length > 0 && <h3 class="list-name">Other networks</h3>}
+        {others.length > 0 && <div class="card ruled lines">{others.map((n) => (
+          <button type="button" class="line" key={n.ssid} onClick={() => setPicked(n)}><WifiBars bars={n.bars} /><span class="line-name"><b>{n.ssid}</b></span><span class="line-value">{n.enterprise ? "Campus login" : n.saved ? "Saved" : n.secure ? "" : "Open"}</span>{n.secure && <Icon name="lock" size={20} />}</button>
+        ))}</div>}
       </>}
       {picked && (picked.enterprise ? <CannotJoin network={picked} onClose={close} /> : <Join network={picked} onClose={close} />)}
     </Page>

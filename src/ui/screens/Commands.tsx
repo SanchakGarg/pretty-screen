@@ -65,7 +65,7 @@ function MacroSheet({ macro, onRun, onClose }: { macro: Macro; onRun: (line: str
       <div class="macro">
         <div class="scroll" ref={list}>
           {about(macro) && <p class="macro-about">{about(macro)}</p>}
-          {macro.params.length > 0 ? <div class="lines">{macro.params.map((p) => <button type="button" class="line" key={p.name} onClick={() => setEditing(p.name)}><span class="line-name"><b>{p.name}</b></span><span class={`macro-value ${value(p) === p.value ? "" : "changed"}`}>{value(p) || "Not set"}</span><Icon name="edit" size={24} /></button>)}</div>
+          {macro.params.length > 0 ? <div class="card ruled lines">{macro.params.map((p) => <button type="button" class="line" key={p.name} onClick={() => setEditing(p.name)}><span class="line-name"><b>{p.name}</b></span><span class={`macro-value ${value(p) === p.value ? "" : "changed"}`}>{value(p) || "Not set"}</span><Icon name="edit" size={20} /></button>)}</div>
             : <p class="dim">It has nothing to set.</p>}
         </div>
         <div class="macro-run"><p class="line-preview two-lines">{line}</p><Button big tone="main" icon="play" onPress={() => onRun(line)}>Run</Button></div>

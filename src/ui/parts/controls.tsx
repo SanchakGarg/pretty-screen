@@ -8,17 +8,22 @@ export function Button({ icon, children, onPress, tone = "plain", off, big, clas
 }) {
   return (
     <button type="button" class={`btn ${tone} ${big ? "big" : ""} ${children ? "" : "square"} ${more}`} disabled={off} aria-label={label} onClick={onPress}>
-      {icon && <Icon name={icon} size={big ? 30 : 26} />}{children && <span>{children}</span>}
+      {icon && <Icon name={icon} size={24} />}{children && <span>{children}</span>}
     </button>
   );
 }
 
-export function Overlay({ children, onClose, class: more = "", label }: { children: ComponentChildren; onClose?: () => void; class?: string; label: string }) {
+/** `side` is a panel that comes in from the right, for setting one thing while the rest stays in sight. */
+export function Overlay({ children, onClose, side, label }: { children: ComponentChildren; onClose?: () => void; side?: boolean; label: string }) {
   return (
     <div class="scrim" onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
-      <div class={`sheet ${more}`} role="dialog" aria-label={label}>{children}</div>
+      <div class={`sheet ${side ? "side" : ""}`} role="dialog" aria-label={label}>{children}</div>
     </div>
   );
+}
+
+export function SideHead({ title, onClose, children }: { title: string; onClose: () => void; children?: ComponentChildren }) {
+  return <header class="side-head"><Button icon="close" tone="quiet" label="Close" onPress={onClose} /><h2>{title}</h2>{children}</header>;
 }
 
 /** A question with the safe answer on the left. */
@@ -83,14 +88,10 @@ export function Keypad({ title, unit = "°C", max, start, presets, onSet, onClos
   const over = value > max;
   const key = (d: string) => setTyped((t) => (t.length >= 3 ? t : t === "0" ? d : t + d));
   return (
-    <Overlay label={title} class="keypad" onClose={onClose}>
-      <div class="keypad-side">
-        <h2>{title}</h2>
-        <p class={`keypad-value ${typed === "" ? "untouched" : ""} ${over ? "over" : ""}`}>{value}<small>{unit}</small></p>
-        <p class={over ? "bad" : "dim"}>{over ? `The most it can do is ${max}` : `Up to ${max}`}</p>
-        <div class="presets">{presets.map((p) => <Button key={p.text} onPress={() => onSet(p.value)}>{p.text}</Button>)}</div>
-        <div class="answers"><Button big onPress={onClose}>Cancel</Button><Button big tone="main" off={over} onPress={() => onSet(value)}>Set</Button></div>
-      </div>
+    <Overlay label={title} side onClose={onClose}>
+      <SideHead title={title} onClose={onClose}><Button tone="main" off={over} onPress={() => onSet(value)}>Set</Button></SideHead>
+      <p class={`reading ${typed === "" ? "untouched" : ""} ${over ? "over" : ""}`}><b>{value}</b><i>{unit}</i><span class={over ? "bad" : "dim"}>{over ? `The most is ${max}` : `Up to ${max}`}</span></p>
+      <div class="presets">{presets.map((p) => <Button key={p.text} onPress={() => onSet(p.value)}>{p.text}</Button>)}</div>
       <div class="keys-pad">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => <button type="button" class="key" key={d} onClick={() => key(d)}>{d}</button>)}
         {zeroText ? <button type="button" class="key small" onClick={() => onSet(0)}>{zeroText}</button> : <span />}
@@ -127,12 +128,12 @@ export function useDragScroll() {
 
 /** A slicer's picture of the part. Our own icon holds the place until it has arrived, or when there is none. */
 export function Thumb({ src }: { src: string | null }) {
-  return <div class="thumb">{src ? <Picture key={src} src={src} /> : <Icon name="files" size={48} />}</div>;
+  return <div class="thumb">{src ? <Picture key={src} src={src} /> : <Icon name="files" size={40} />}</div>;
 }
 function Picture({ src }: { src: string }) {
   const [state, setState] = useState<"waiting" | "here" | "broken">("waiting");
   return <>
-    {state !== "here" && <Icon name="files" size={48} />}
+    {state !== "here" && <Icon name="files" size={40} />}
     {state !== "broken" && <img src={src} alt="" loading="lazy" decoding="async" draggable={false} class={state === "here" ? "" : "waiting"} onLoad={() => setState("here")} onError={() => setState("broken")} />}
   </>;
 }

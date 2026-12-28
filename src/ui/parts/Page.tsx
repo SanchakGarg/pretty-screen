@@ -16,6 +16,6 @@ export function Page({ title, back = null, actions, children, fixed }: { title: 
 
 /** One line of a settings list. With onPress the whole line is the button. */
 export function Line({ icon, name, about, children, onPress, off }: { icon?: IconName; name: string; about?: string; children?: ComponentChildren; onPress?: () => void; off?: boolean }) {
-  const inside = <>{icon && <Icon name={icon} size={30} />}<span class="line-name"><b>{name}</b>{about && <span>{about}</span>}</span><span class="line-value">{children}</span>{onPress && <Icon name="next" size={26} />}</>;
+  const inside = <>{icon && <Icon name={icon} size={24} />}<span class="line-name"><b>{name}</b>{about && <span>{about}</span>}</span><span class="line-value">{children}</span>{onPress && <Icon name="next" size={22} />}</>;
   return onPress ? <button type="button" class="line" disabled={off} onClick={onPress}>{inside}</button> : <div class="line">{inside}</div>;
 }

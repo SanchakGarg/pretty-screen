@@ -13,9 +13,9 @@ const ICONS = {
   light: <><path d="M8.5 15.5a6 6 0 1 1 7 0c-.6.5-.9 1.2-.9 2H9.4c0-.8-.3-1.5-.9-2z" /><path d="M10 20.5h4" /></>,
   speed: <><path d="M5.5 18.5a9 9 0 1 1 13 0" /><path d="m12 13 4-4.5" /><circle cx="12" cy="13" r="1.2" /></>,
   skip: <><path d="M4 6.5h8M4 12h5M4 17.5h8" /><path d="m15 9 5.5 6M20.5 9 15 15" /></>,
-  pause: <path d="M8 5.5v13M16 5.5v13" stroke-width="3.4" />,
+  pause: <path d="M8 5.5v13M16 5.5v13" stroke-width="2.4" />,
   play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />,
-  stop: <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" />,
+  stop: <rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" />,
   search: <><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></>,
   back: <path d="M14.5 5.5 8 12l6.5 6.5" />,
   next: <path d="M9.5 5.5 16 12l-6.5 6.5" />,
@@ -43,19 +43,19 @@ const ICONS = {
   machine: <><path d="M4.5 4h15v16h-15zM4.5 9h15M8 16.5h8" /><path d="M10.5 9v2.5l1.5 1.5 1.5-1.5V9" /></>,
   info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.6v.1" /></>,
   shift: <path d="M12 4.5 19.5 12H15.5v6.5h-7V12H4.5z" />,
-  halt: <><path d="M8.300 3.5h7.400l4.8 4.8v7.400l-4.8 4.8H8.300l-4.8-4.8V8.300z" /><path d="M12 8v4.5M12 16v.1" /></>,
+  halt: <><path d="M8.3 3.5h7.4l4.8 4.8v7.4l-4.8 4.8H8.3l-4.8-4.8V8.3z" /><path d="M12 8v4.5M12 16v.1" /></>,
   motor: <><circle cx="12" cy="12" r="8.5" /><path d="M8.5 15.5v-7l3.5 4 3.5-4v7" /></>,
   plug: <><path d="M9 4v4M15 4v4M7 8h10v3.5a5 5 0 0 1-10 0zM12 16.5V20" /></>,
 } satisfies Record<string, ComponentChildren>;
 
 export type IconName = keyof typeof ICONS;
 
-export function Icon({ name, size = 28 }: { name: IconName; size?: number }) {
-  return <svg class="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
+export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
+  return <svg class="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
 }
 
 export function WifiBars({ bars }: { bars: number }) {
-  return <svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+  return <svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
     {[0, 1, 2, 3].map((i) => <rect key={i} x={3.5 + i * 4.6} y={15.5 - i * 3.6} width="3.2" height={4.5 + i * 3.6} rx="1" opacity={i < bars ? 1 : 0.28} />)}
   </svg>;
 }
