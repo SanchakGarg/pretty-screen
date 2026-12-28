@@ -1,11 +1,14 @@
-/** A spool from the front, wound with the filament's own colour. It turns while filament moves. */
+import { useBeat } from "../store";
+
+/** A spool from the front, wound with the filament's own colour. It ticks round while filament moves. */
 export function SpoolArt({ colour, size, turning }: { colour: string | null; size: number; turning?: "in" | "out" | null }) {
+  const turn = useBeat(!!turning) * (turning === "out" ? -20 : 20);
   return (
-    <svg class={`spool ${turning ? `turn-${turning}` : ""}`} width={size} height={size} viewBox="0 0 200 200" aria-hidden="true">
+    <svg class="spool" width={size} height={size} viewBox="0 0 200 200" aria-hidden="true">
       {colour === null ? <>
         <circle cx="100" cy="100" r="94" fill="none" stroke="#5b6066" stroke-width="4" stroke-dasharray="10 9" />
         <circle cx="100" cy="100" r="30" fill="none" stroke="#5b6066" stroke-width="4" />
-      </> : <>
+      </> : <g transform={turn ? `rotate(${turn % 360} 100 100)` : undefined}>
         <circle cx="100" cy="100" r="96" fill="#15171a" />
         <circle cx="100" cy="100" r="96" fill="none" stroke="#6b7178" stroke-width="3" />
         <circle cx="100" cy="100" r="82" fill={colour} />
@@ -17,7 +20,7 @@ export function SpoolArt({ colour, size, turning }: { colour: string | null; siz
         <circle cx="100" cy="100" r="42" fill="#34383d" />
         <circle cx="100" cy="100" r="82" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5" />
         <circle cx="100" cy="100" r="20" fill="#1b1d20" stroke="#6b7178" stroke-width="3" />
-      </>}
+      </g>}
     </svg>
   );
 }

@@ -1,7 +1,8 @@
 import { SPEED_PERCENT } from "../logic/contract";
-import type { FilamentRun, FilamentStep, Heat, Job, Phase, PrintFile, PrintObject, PrinterId, PrinterState, SimPrinter, SpeedMode, Spool, Stage } from "../logic/contract";
+import type { ConsoleLine, FilamentRun, FilamentStep, Heat, Job, Phase, PrintFile, PrintObject, PrinterId, PrinterState, SimPrinter, SpeedMode, Spool, Stage } from "../logic/contract";
 import { COLOURS, FILAMENTS, kindOf, loadTemp } from "../logic/filaments";
 import { browserStore, type Store } from "../logic/store";
+import { NOVEMBER_MACROS } from "./macros";
 import { makeFiles, mulberry32, objectsFor } from "./files";
 
 export interface Clock { now(): number; setInterval(fn: () => void, ms: number): unknown; clearInterval(h: unknown): void }
@@ -303,8 +304,62 @@ export function createSim(id: PrinterId, opts: SimOptions = {}): SimPrinter {
   const done = <T,>(v?: T) => { touch(); return Promise.resolve(v as T); };
   const wrap = (f: () => void) => async () => { f(); await done(); };
 
+  // ---- console, macros and the file view ----
+  let lines: ConsoleLine[] = [], lineId = 0;
+  const consoleL = new Set<() => void>();
+  const say = (kind: ConsoleLine["kind"], text: string) => { lines = [...lines, { id: ++lineId, at: clock.now(), kind, text }].slice(-200); consoleL.forEach((l) => l()); };
+  const hash = (n: number) => { let x = (n * 2654435761) >>> 0; x ^= x >>> 15; return x; };
+  function fileLine(i: number, layers: number): string {
+    const h = hash(i), layer = Math.floor(i / 40);
+    if (i % 40 === 0) return `;LAYER_CHANGE`;
+    if (i % 40 === 1) return `G1 Z${(0.2 + layer * 0.2).toFixed(2)} F1200`;
+    if (i % 40 === 2) return `;TYPE:${layer < 3 ? "Bottom surface" : layer > layers - 4 ? "Top surface" : "Internal infill"}`;
+    return `G1 X${(60 + (h % 2300) / 10).toFixed(3)} Y${(60 + ((h >>> 12) % 2300) / 10).toFixed(3)} E${(((h >>> 5) % 90) / 100).toFixed(5)}`;
+  }
+  const PREP = ["M140 S60", "M104 S0", "PRINT_START BED=60 EXTRUDER=220", "G92 E0", "M83", "G1 Z0.2 F600", "G1 X60 Y40 E4 F900"];
+
   const sim: SimPrinter = {
     get: () => snap,
+    macros: () => Promise.resolve(id === "november" ? NOVEMBER_MACROS : NOVEMBER_MACROS.filter((m) => !/^(clean_nozzle|(UN)?LOAD_FILAMENT)$/.test(m.name))),
+    console: () => lines,
+    onConsole(l) { consoleL.add(l); return () => void consoleL.delete(l); },
+    running() {
+      if (!jm || !running()) return Promise.resolve(null);
+      if (phase === "preparing") return Promise.resolve({ lines: PREP, now: Math.min(PREP.length - 1, 2) });
+      const f = jm.file, total = Math.max(200, f.layers * 40), at = Math.min(total - 8, Math.floor(jm.progress * total) + 7);
+      return Promise.resolve({ lines: Array.from({ length: 15 }, (_, k) => fileLine(at - 7 + k, f.layers)), now: 7 });
+    },
+    async send(line) {
+      const text = typeof line === "string" ? line.trim() : "";
+      if (!text) throw new Error("Type a command first.");
+      if (/[\r\n]/.test(text)) throw new Error("Send one line at a time.");
+      if (disposed) throw new Error("The pretend printer is switched off.");
+      const [cmd = "", ...rest] = text.split(/\s+/), word = cmd.toUpperCase();
+      const arg = (k: string) => { const m = rest.find((x) => x.toUpperCase().startsWith(k)); return m ? Number(m.slice(k.length).replace(/^=/, "")) : NaN; };
+      if (booting || (phase === "error" && !/^(FIRMWARE_RESTART|RESTART|M112)$/.test(word))) throw new Error("The printer is not ready.");
+      say("sent", text);
+      const fail = (e: unknown) => { say("error", (e as Error).message); throw e; };
+      try {
+        switch (word) {
+          case "G28": { const a = rest.map((x) => x.toUpperCase()).join(""); await sim.home(a === "Z" ? "z" : a === "XY" ? "xy" : undefined); break; }
+          case "G32": await sim.level(); break;
+          case "M104": await sim.setNozzle(arg("S")); break;
+          case "M140": await sim.setBed(arg("S")); break;
+          case "M106": await sim.setFan(Math.round((arg("S") * 100) / 255)); break;
+          case "M107": await sim.setFan(0); break;
+          case "M220": { const p = arg("S"); await sim.setSpeed((Object.keys(SPEED_PERCENT) as SpeedMode[]).reduce((a, b) => (Math.abs(SPEED_PERCENT[b] - p) < Math.abs(SPEED_PERCENT[a] - p) ? b : a))); break; }
+          case "M117": break;
+          case "PAUSE": await sim.pause(); break;
+          case "RESUME": await sim.resume(); break;
+          case "CANCEL_PRINT": await sim.stop(); break;
+          case "FIRMWARE_RESTART": case "RESTART": await sim.restart(); break;
+          case "M112": sim.fail("Emergency stop: the firmware is shut down. Restart it to carry on."); break;
+          default:
+            if (NOVEMBER_MACROS.some((m) => m.name.toLowerCase() === word.toLowerCase())) say("reply", `// ${cmd} ran`);
+            else say("reply", `// Unknown command:"${cmd}"`);
+        }
+      } catch (e) { fail(e); }
+    },
     subscribe(l) { listeners.add(l); return () => void listeners.delete(l); },
     files: () => Promise.resolve(files),
 
@@ -317,6 +372,7 @@ export function createSim(id: PrinterId, opts: SimOptions = {}): SimPrinter {
       if (!f) throw new Error("That file is not on this printer.");
       if (f.nozzleTemp > LIM.nozzle) throw new Error(`This file needs ${f.nozzleTemp} °C. The nozzle stops at ${LIM.nozzle} °C.`);
       if (f.bedTemp > LIM.bed) throw new Error(`This file needs a ${f.bedTemp} °C bed. The bed stops at ${LIM.bed} °C.`);
+      if (!spool) throw new Error("Set the filament first.");
       jm = { file: f, progress: 0, elapsed: 0, objs: objectsFor(f).map((o) => ({ name: o.name, outline: o.outline, skipped: false })) };
       lastFile = f; phase = "preparing"; error = null;
       startAct(prepare(f));

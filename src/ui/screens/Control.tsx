@@ -86,7 +86,7 @@ function Where() {
 }
 
 function Dial({ icon, name, off, on, hot, wide, onPress, children }: { icon: IconName; name: string; off?: boolean; on?: boolean; hot?: boolean; wide?: boolean; onPress: () => void; children: preact.ComponentChildren }) {
-  return <button type="button" class={`dial card ${on ? "on" : ""} ${hot ? "hot" : ""} ${wide ? "wide" : ""}`} disabled={off} onClick={onPress}><span class="dial-name"><Icon name={icon} />{name}</span><span class="dial-value">{children}</span></button>;
+  return <button type="button" class={`dial card ${on ? "on" : ""} ${hot ? "hot" : ""} ${wide ? "wide" : ""}`} disabled={off} onClick={onPress}><span class="dial-name"><i class="chip"><Icon name={icon} /></i>{name}</span><span class="dial-value">{children}</span></button>;
 }
 
 function Heat({ which }: { which: "nozzle" | "bed" }) {

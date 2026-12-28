@@ -56,13 +56,18 @@ export interface PrinterState {
   versions: { klipper: string; moonraker: string; screen: string };
 }
 
+/** A macro from the printer's config, without the hidden ones (names starting with _). params come from its own gcode. */
+export interface Macro { name: string; description: string; params: { name: string; value: string }[] }
+/** One line of the G-code console. */
+export interface ConsoleLine { id: number; /** ms */ at: number; kind: "sent" | "reply" | "error"; text: string }
+
 export interface Printer {
   get(): PrinterState;
   /** Called after every change; returns the unsubscribe. */
   subscribe(listener: (s: PrinterState) => void): () => void;
   files(): Promise<PrintFile[]>;
   /** Actions reject with an Error whose message can be shown to a person. */
-  print(path: string): Promise<void>;
+  /** Refused while no filament is saved. */ print(path: string): Promise<void>;
   pause(): Promise<void>; resume(): Promise<void>; stop(): Promise<void>;
   /** After done, cancelled: back to idle. */ clear(): Promise<void>;
   skipObject(name: string): Promise<void>;
@@ -73,6 +78,34 @@ export interface Printer {
   /** Fix the saved details without moving any filament; null means nothing is loaded. */
   saveSpool(spool: Spool | null): Promise<void>;
   restart(): Promise<void>;
+  macros(): Promise<Macro[]>;
+  /** What a running print is at in its file: a few lines before and after, and which one is now. null when nothing prints.
+      Klipper reads slightly ahead of the nozzle, so it is near, not exact. Ask about once a second, only while it is on show. */
+  running(): Promise<{ lines: string[]; now: number } | null>;
+  /** The latest console lines, oldest first, at most 200, without the endless temperature reports.
+      Includes commands other programs sent (portal, Fluidd), kept fresh while someone listens with onConsole. */
+  console(): ConsoleLine[];
+  onConsole(listener: () => void): () => void;
+  /** Runs one line of G-code or a macro, as typed by the person at the screen. Allowed during a print; the UI asks first then. */
+  send(line: string): Promise<void>;
+  /** Failures that arrive after an action was accepted. */
+  onTrouble?(listener: (message: string) => void): () => void;
+}
+
+/** How other programs reach this printer over MQTT. The code stays the same until newCode(). */
+export interface Access { code: string; address: string; port: number; user: string; /** used in the topics */ serial: string }
+export interface WifiNetwork { ssid: string; /** 0 to 4 */ bars: number; secure: boolean; saved: boolean; joined: boolean; /** a company or campus login, which this screen can't join */ enterprise: boolean }
+/** The small service beside the screen on the printer. The bench has a pretend one (sim/sim-host.ts, createSimHost()). */
+export interface Host {
+  access(): Promise<Access>;
+  /** Makes a new code; everything signed in with the old one is cut off. */ newCode(): Promise<Access>;
+  /** Networks in range, the joined one first, then by strength. scan looks again (slow). */
+  wifi(scan?: boolean): Promise<WifiNetwork[]>;
+  /** password is not needed for an open or saved network. Rejects with a message to show; the old network is kept then. */
+  joinWifi(ssid: string, password?: string): Promise<void>;
+  /** Not the joined one. */ forgetWifi(ssid: string): Promise<void>;
+  /** Only where there is a real backlight. Without it the UI darkens the picture itself. percent is 20 to 100. */
+  backlight?(percent: number, on: boolean): void;
 }
 
 /** The pretend Voron adds the controls for the panel beside the screen. */
@@ -80,7 +113,7 @@ export interface SimPrinter extends Printer { setTimeScale(x: number): void; fai
 
 /** Kept on the device (localStorage). accent is any "#RRGGBB"; the UI derives the rest. */
 export interface ScreenSettings { accent: string; /** 20 to 100 */ brightness: number; /** minutes, 0 is never */ sleepAfter: number }
-export const DEFAULT_SETTINGS: ScreenSettings = { accent: "#22C55E", brightness: 100, sleepAfter: 60 };
+export const DEFAULT_SETTINGS: ScreenSettings = { accent: "#A3AAB2", brightness: 100, sleepAfter: 60 };
 
 /*
  * Other exports the UI may import:
@@ -90,5 +123,7 @@ export const DEFAULT_SETTINGS: ScreenSettings = { accent: "#22C55E", brightness:
  *   logic/format.ts     duration(seconds): "1h 24m"; grams(g): "14.3 g"; ago(ms): "2 days ago"
  *   logic/settings.ts   loadSettings(): ScreenSettings; saveSettings(s): void; onSettings(listener): () => void
  *   logic/accent.ts     accentVars(hex): Record<`--${string}`, string>  --accent, --accent-ink (readable on it), --accent-soft, --accent-text (readable on the dark page)
+ *   logic/host.ts       createHost(base = ""): Host  (the real one, over HTTP)
+ *   sim/sim-host.ts     createSimHost(): Host
  *   sim/sim-printer.ts  createSim(id: PrinterId): SimPrinter
  */

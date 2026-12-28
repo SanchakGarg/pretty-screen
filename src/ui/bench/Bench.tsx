@@ -2,6 +2,7 @@ import "./bench.css";
 import { useEffect, useState } from "preact/hooks";
 import { checkStart } from "../../logic/checks";
 import type { PrinterId, SimPrinter } from "../../logic/contract";
+import { createSimHost } from "../../sim/sim-host";
 import { createSim } from "../../sim/sim-printer";
 import { Device } from "../device/Device";
 import { useFit } from "../parts/useFit";
@@ -14,6 +15,7 @@ const PANEL = 300, EDGE = 34;
 export function Bench({ first }: { first: PrinterId }) {
   const [id, setId] = useState(first), [speed, setSpeed] = useState(1), [fit, setFit] = useState(false), [said, setSaid] = useState("");
   const [printer, setPrinter] = useState<SimPrinter>(() => createSim(first));
+  const [host] = useState(createSimHost);
   useEffect(() => { printer.setTimeScale(speed); }, [printer, speed]);
   const room = useFit(() => Math.min((innerWidth - (innerWidth > 900 ? PANEL : 0) - 64 - EDGE * 2) / 800, (innerHeight - 64 - EDGE * 2) / 480));
   const scale = fit ? Math.max(0.3, room) : 1;
@@ -31,7 +33,7 @@ export function Bench({ first }: { first: PrinterId }) {
     <div class="bench">
       <div class="stand">
         <div class="bezel" style={{ width: `${800 * scale + EDGE * 2}px`, height: `${480 * scale + EDGE * 2}px` }}>
-          <div class="bezel-screen" style={scale === 1 ? undefined : { transform: `scale(${scale})` }}><Device key={id} printer={printer} /></div>
+          <div class="bezel-screen" style={scale === 1 ? undefined : { transform: `scale(${scale})` }}><Device key={id} printer={printer} host={host} /></div>
         </div>
       </div>
       <aside class="panel">

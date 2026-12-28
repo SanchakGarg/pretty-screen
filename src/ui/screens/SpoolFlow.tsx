@@ -2,14 +2,15 @@ import { useState } from "preact/hooks";
 import type { FilamentType, Spool } from "../../logic/contract";
 import { BRANDS, COLOURS, FILAMENTS, kindOf, loadTemp } from "../../logic/filaments";
 import { ColourPicker } from "../parts/ColourPicker";
-import { Button, Keyboard, useDragScroll } from "../parts/controls";
+import { Button, useDragScroll } from "../parts/controls";
 import { Icon } from "../parts/Icon";
 import { SpoolArt } from "../parts/Spool";
+import { TypeIn } from "../parts/TypeIn";
 import { useP } from "../store";
 
-type Step = "type" | "brand" | "brand-name" | "colour" | "mix" | "mix-name" | "check";
-const TITLES: Record<Step, string> = { type: "Which filament?", brand: "Which brand?", "brand-name": "Brand name", colour: "Which colour?", mix: "Mix a colour", "mix-name": "Name this colour", check: "" };
-const BACK: Record<Step, Step | null> = { type: null, brand: "type", "brand-name": "brand", colour: "type", mix: "colour", "mix-name": "mix", check: "colour" };
+type Step = "type" | "brand" | "colour" | "mix" | "check";
+const TITLES: Record<Step, string> = { type: "Which filament?", brand: "Which brand?", colour: "Which colour?", mix: "Mix a colour", check: "" };
+const BACK: Record<Step, Step | null> = { type: null, brand: "type", colour: "type", mix: "colour", check: "colour" };
 
 /** Type, then colour, then a last look with the temperature already filled in. Loading and correcting ask the same questions. */
 export function SpoolFlow({ kind, from, onSave, onClose }: { kind: "load" | "edit"; from: Spool | null; onSave: (s: Spool | null) => void; onClose: () => void }) {
@@ -20,7 +21,7 @@ export function SpoolFlow({ kind, from, onSave, onClose }: { kind: "load" | "edi
   const [colour, setColour] = useState(from ? { name: from.colourName, hex: from.colour } : null);
   const [nozzle, setNozzle] = useState(from?.nozzle ?? 0);
   const [mix, setMix] = useState({ name: "", hex: "#3D8BFF" });
-  const [name, setName] = useState("");
+  const [naming, setNaming] = useState<"brand" | "colour" | null>(null);
   const list = useDragScroll();
   const back = BACK[step];
   const spool: Spool | null = type && colour && { brand, type, colourName: colour.name, colour: colour.hex, nozzle };
@@ -43,7 +44,7 @@ export function SpoolFlow({ kind, from, onSave, onClose }: { kind: "load" | "edi
 
       {step === "brand" && <div class="choices types">
         {[...new Set([...BRANDS, brand])].map((b) => <button type="button" key={b} aria-pressed={b === brand} onClick={() => { setBrand(b); setStep("type"); }}><b>{b}</b></button>)}
-        <button type="button" onClick={() => { setName(""); setStep("brand-name"); }}><b>Other brand</b></button>
+        <button type="button" onClick={() => setNaming("brand")}><b>Other brand</b></button>
       </div>}
 
       {step === "colour" && type && <div class="scroll" ref={list}><div class="choices colours">
@@ -55,18 +56,16 @@ export function SpoolFlow({ kind, from, onSave, onClose }: { kind: "load" | "edi
         <ColourPicker colour={mix.hex} onChange={(hex) => setMix({ ...mix, hex })} />
         <div class="mix-side">
           <SpoolArt colour={mix.hex} size={150} />
-          <Button icon="edit" onPress={() => { setName(mix.name); setStep("mix-name"); }}>{mix.name || "Give it a name"}</Button>
+          <Button icon="edit" onPress={() => setNaming("colour")}>{mix.name || "Give it a name"}</Button>
           <Button big tone="main" onPress={() => pickColour({ name: mix.name || "Custom", hex: mix.hex })}>Use this colour</Button>
         </div>
       </div>}
 
-      {(step === "brand-name" || step === "mix-name") && <div class="naming">
-        <p class="field">{name || <span class="dim">Type a name</span>}</p>
-        <Keyboard capital value={name} onChange={setName} onDone={() => {
-          const text = name.trim();
-          if (step === "mix-name") { setMix({ ...mix, name: text }); setStep("mix"); } else { if (text) setBrand(text); setStep("type"); }
-        }} />
-      </div>}
+      {naming && <TypeIn title={naming === "brand" ? "Brand name" : "Name this colour"} caps="words" max={24} start={naming === "brand" ? "" : mix.name} onClose={() => setNaming(null)} onDone={(text) => {
+        const name = text.trim();
+        if (naming === "colour") setMix({ ...mix, name }); else if (name) { setBrand(name); setStep("type"); }
+        setNaming(null);
+      }} />}
 
       {step === "check" && spool && <div class="check">
         <SpoolArt colour={spool.colour} size={230} />

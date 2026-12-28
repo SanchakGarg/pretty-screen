@@ -1,6 +1,6 @@
 import { createContext } from "preact";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { DEFAULT_SETTINGS, type PrintFile, type Printer, type PrinterState, type ScreenSettings } from "../logic/contract";
+import { DEFAULT_SETTINGS, type PrintFile, type Host, type Printer, type PrinterState, type ScreenSettings } from "../logic/contract";
 import { loadSettings, onSettings, saveSettings } from "../logic/settings";
 
 /** A value that components can watch a part of. */
@@ -37,25 +37,41 @@ export function useStore<S, T>(store: Store<S>, pick: (s: S) => T): T {
 }
 
 export const PrinterContext = createContext<Printer>(null as unknown as Printer);
+export const HostContext = createContext<Host>(null as unknown as Host);
+export const useHost = () => useContext(HostContext);
 export const usePrinter = () => useContext(PrinterContext);
 export const useP = <T,>(pick: (s: PrinterState) => T): T => useStore(usePrinter(), pick);
 
 export type ScreenName = "home" | "files" | "control" | "filament" | "settings";
+export type SettingsPage = "wifi" | "commands" | "access" | "screen" | "accent" | "machine" | "about";
 interface Nav {
   screen: ScreenName;
   /** the file opened in Files */ file: PrintFile | null;
+  /** the page opened in Settings */ page: SettingsPage | null;
   /** a print waiting for the filament check and the last yes */ starting: PrintFile | null;
   /** a refusal or a failure, in the printer's words */ notice: string | null;
+  /** it came late, maybe with nobody watching, so it waits for a tap */ stays: boolean;
+  /** the screen is dark, so nothing needs asking or drawing */ asleep: boolean;
 }
-const HOME: Nav = { screen: "home", file: null, starting: null, notice: null };
+const HOME: Nav = { screen: "home", file: null, page: null, starting: null, notice: null, stays: false, asleep: false };
 export const nav = createStore<Nav>(HOME);
 export const useNav = <T,>(pick: (n: Nav) => T): T => useStore(nav, pick);
-export const go = (screen: ScreenName, file: PrintFile | null = null) => nav.set({ screen, file, starting: null });
+export const go = (screen: ScreenName, file: PrintFile | null = null) => nav.set({ screen, file, page: null, starting: null });
+export const openPage = (page: SettingsPage | null) => nav.set({ screen: "settings", page, starting: null });
 export const resetNav = () => nav.set(HOME);
 
+export const words = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Runs an action and shows a message only when the printer refuses it. True when it went through. */
 export async function act(action: Promise<unknown>): Promise<boolean> {
-  try { await action; return true; } catch (e) { nav.set({ notice: e instanceof Error ? e.message : String(e) }); return false; }
+  try { await action; return true; } catch (e) { nav.set({ notice: words(e), stays: false }); return false; }
+}
+
+/** Counts up while `on`, for the few things that show work going on. A slow beat costs a Pi without a GPU one small repaint, not sixty a second. */
+export function useBeat(on: boolean, ms = 500): number {
+  const [n, setN] = useState(0);
+  const awake = useNav((s) => !s.asleep);
+  useEffect(() => { if (!on || !awake) return; const t = setInterval(() => setN((v) => v + 1), ms); return () => clearInterval(t); }, [on, awake, ms]);
+  return on ? n : 0;
 }
 
 export function useSettings(): [ScreenSettings, (next: Partial<ScreenSettings>) => void] {

@@ -11,6 +11,7 @@ const refuses = async (p: Promise<unknown>, re: RegExp) => { await expect(p).rej
 
 async function startPrint(r: ReturnType<typeof rig>, f?: (x: PrintFile) => boolean) {
   const file = await pick(r, f ?? ((x) => x.name === "Benchy" || x.family === "PLA"));
+  if (!r.s().spool) await r.sim.saveSpool(spool());
   await r.sim.print(file.path);
   return file;
 }
@@ -187,6 +188,15 @@ describe("a print", () => {
     await refuses(r.sim.print("nothing.gcode"), /not on this printer/);
     expect(r.s().phase).toBe("idle");
   });
+  it("refuses to print until a filament is saved", async () => {
+    const r = rig("aden");
+    const f = await pick(r, (x) => x.family === "PLA");
+    await refuses(r.sim.print(f.path), /Set the filament first/);
+    expect(r.s().phase).toBe("idle");
+    await r.sim.saveSpool(spool("PLA+"));
+    await r.sim.print(f.path);
+    expect(r.s().phase).toBe("preparing");
+  });
   it("finishSoon skips ahead, even from the preparing stage", async () => {
     const r = rig();
     await startPrint(r);
@@ -310,7 +320,7 @@ describe("loading and unloading", () => {
     const r = rig("aden");
     await r.sim.saveSpool(spool("PLA+"));
     await r.sim.load(spool("PETG"));
-    expect(r.s().filament).toMatchObject({ kind: "load", step: "home", heatTo: 255 });
+    expect(r.s().filament).toMatchObject({ kind: "load", step: "home", heatTo: 240 });
     expect(r.s().filament!.steps).toEqual(["home", "heat", "feed", "purge", "done"]);
     expect(r.s().spool!.type).toBe("PLA+");
     expect(await stepsSeen(r)).toEqual(["home", "heat", "feed", "purge", "done"]);
@@ -330,7 +340,7 @@ describe("loading and unloading", () => {
   it("unload ends with no spool, and it is saved", async () => {
     const r = rig("november");
     await r.sim.unload();
-    expect(r.s().filament).toMatchObject({ kind: "unload", spool: null, heatTo: 220 });
+    expect(r.s().filament).toMatchObject({ kind: "unload", spool: null, heatTo: 205 });
     expect(await stepsSeen(r)).toEqual(["home", "heat", "purge", "wipe", "pull", "done"]);
     expect(r.s().spool).toBeNull();
     expect(JSON.parse(r.store.get("pretty-screen.spool.november")!)).toBeNull();
@@ -353,7 +363,7 @@ describe("loading and unloading", () => {
     await refuses(r.sim.resume(), /finish moving/);
     await stepsSeen(r);
     expect(r.s().spool!.type).toBe("PETG");
-    expect(r.s().nozzle.target).toBe(255);
+    expect(r.s().nozzle.target).toBe(240);
     expect(r.s().phase).toBe("paused");
     await r.sim.resume();
     r.until(() => r.s().phase === "printing");

@@ -3,7 +3,7 @@ import type { FilamentStep } from "../../logic/contract";
 import { Button, Confirm } from "../parts/controls";
 import { Icon } from "../parts/Icon";
 import { SpoolArt } from "../parts/Spool";
-import { act, canFeed, useP, usePrinter, whyBusy } from "../store";
+import { act, canFeed, useBeat, useP, usePrinter, whyBusy } from "../store";
 import { SpoolFlow } from "./SpoolFlow";
 
 export function FilamentScreen() {
@@ -51,6 +51,7 @@ const STEPS: Record<FilamentStep, string> = { home: "Home the toolhead", heat: "
 
 function Running() {
   const run = useP((s) => s.filament), spool = useP((s) => s.filament?.spool ?? s.spool), now = useP((s) => (s.filament?.step === "heat" ? Math.round(s.nozzle.now) : 0));
+  const beat = useBeat(!!run, 1000);
   if (!run) return null;
   const at = run.steps.indexOf(run.step);
   const moving = run.step === "feed" || run.step === "purge" ? "in" : run.step === "pull" ? "out" : null;
@@ -62,7 +63,7 @@ function Running() {
         <ol class="steps">
           {run.steps.map((s, i) => (
             <li key={s} class={i < at || run.step === "done" ? "past" : i === at ? "now" : ""}>
-              <span class="step-mark">{i < at || run.step === "done" ? <Icon name="check" size={20} /> : null}</span>
+              <span class="step-mark">{i < at || run.step === "done" ? <Icon name="check" size={20} /> : i === at ? <i style={{ opacity: beat % 2 ? 0.4 : 1 }} /> : null}</span>
               <span>{STEPS[s]}</span>{s === "heat" && i === at && <b>{now} of {run.heatTo} °C</b>}
             </li>
           ))}

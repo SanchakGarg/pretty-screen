@@ -1,7 +1,7 @@
 import "./device.css";
 import type { JSX } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { Printer } from "../../logic/contract";
+import type { Host, Printer } from "../../logic/contract";
 import { accentVars } from "../../logic/accent";
 import { duration } from "../../logic/format";
 import { Icon, WifiBars, type IconName } from "../parts/Icon";
@@ -12,7 +12,7 @@ import { FilesScreen } from "../screens/Files";
 import { HomeScreen } from "../screens/Home";
 import { SettingsScreen } from "../screens/Settings";
 import { StartPrint } from "../screens/StartPrint";
-import { canHeat, go, isPrinting, nav, PrinterContext, resetNav, useNav, useP, usePrinter, useSettings, type ScreenName } from "../store";
+import { canHeat, go, isPrinting, HostContext, nav, openPage, PrinterContext, resetNav, useHost, useNav, useP, usePrinter, useSettings, type ScreenName } from "../store";
 
 const SCREENS: Record<ScreenName, { text: string; icon: IconName; show: () => JSX.Element }> = {
   home: { text: "Home", icon: "home", show: HomeScreen },
@@ -23,21 +23,22 @@ const SCREENS: Record<ScreenName, { text: string; icon: IconName; show: () => JS
 };
 
 /** The 800x480 screen, everything the printer shows and nothing else. */
-export function Device({ printer }: { printer: Printer }) {
+export function Device({ printer, host }: { printer: Printer; host: Host }) {
   const [settings] = useSettings();
   useLayoutEffect(resetNav, [printer]);
+  // The real link reports what goes wrong after an action was accepted.
+  useEffect(() => printer.onTrouble?.((notice) => nav.set({ notice, stays: true })), [printer]);
   return (
-    <PrinterContext.Provider value={printer}>
+    <HostContext.Provider value={host}><PrinterContext.Provider value={printer}>
       <div class="device" style={accentVars(settings.accent) as Record<string, string>}>
         <Rail />
         <Status />
         <Current />
         <Notice />
         <StartPrint />
-        {settings.brightness < 100 && <div class="dimmer" style={{ opacity: (100 - settings.brightness) * 0.0085 }} />}
-        <Sleep after={settings.sleepAfter} />
+        <Light brightness={settings.brightness} after={settings.sleepAfter} />
       </div>
-    </PrinterContext.Provider>
+    </PrinterContext.Provider></HostContext.Provider>
   );
 }
 
@@ -47,7 +48,7 @@ function Rail() {
     <nav class="rail">
       {(Object.keys(SCREENS) as ScreenName[]).map((name) => (
         <button type="button" key={name} aria-current={screen === name ? "page" : undefined} onClick={() => go(name)}>
-          <Icon name={SCREENS[name].icon} size={32} /><span>{SCREENS[name].text}</span>
+          <i class="chip"><Icon name={SCREENS[name].icon} size={30} /></i><span>{SCREENS[name].text}</span>
         </button>
       ))}
     </nav>
@@ -79,7 +80,7 @@ function Status() {
       <b class="status-name">{name}</b>
       <RunningNow />
       <Temp which="nozzle" /><Temp which="bed" />
-      <span class="status-wifi" aria-label={link === "online" ? `Wi-Fi ${bars} of 4` : "Not connected"}>{link === "online" ? <WifiBars bars={bars} /> : <Icon name="plug" />}</span>
+      <button type="button" class="status-wifi" onClick={() => openPage("wifi")} aria-label={link === "online" ? `Wi-Fi ${bars} of 4` : "Not connected"}>{link === "online" ? <WifiBars bars={bars} /> : <Icon name="plug" />}</button>
     </header>
   );
 }
@@ -95,16 +96,19 @@ function RunningNow() {
 }
 
 function Notice() {
-  const notice = useNav((n) => n.notice);
-  useEffect(() => { if (!notice) return; const t = setTimeout(() => nav.set({ notice: null }), 9000); return () => clearTimeout(t); }, [notice]);
+  const notice = useNav((n) => n.notice), stays = useNav((n) => n.stays);
+  useEffect(() => { if (!notice || stays) return; const t = setTimeout(() => nav.set({ notice: null }), 9000); return () => clearTimeout(t); }, [notice, stays]);
   if (!notice) return null;
   return <button type="button" class="notice" aria-live="assertive" onClick={() => nav.set({ notice: null })}><Icon name="warn" /><span>{notice}</span><Icon name="close" size={24} /></button>;
 }
 
-/** Goes dark after a while without a touch. The touch that wakes it does nothing else; so does a print that ends. */
-function Sleep({ after }: { after: number }) {
-  const printer = usePrinter();
-  const [asleep, setAsleep] = useState(false);
+/**
+ * Brightness, and going dark after a while without a touch. A real backlight does both; without one the picture is darkened.
+ * The touch that wakes it does nothing else. A print that ends wakes it too.
+ */
+function Light({ brightness, after }: { brightness: number; after: number }) {
+  const printer = usePrinter(), host = useHost();
+  const asleep = useNav((n) => n.asleep), setAsleep = (asleep: boolean) => { if (nav.get().asleep !== asleep) nav.set({ asleep }); };
   const phase = useP((s) => s.phase);
   const last = useRef(0);
   useEffect(() => { last.current = Date.now(); setAsleep(false); }, [phase, printer, after]);
@@ -115,5 +119,8 @@ function Sleep({ after }: { after: number }) {
     const t = setInterval(() => { if (Date.now() - last.current > after * 60_000) setAsleep(true); }, 5000);
     return () => { clearInterval(t); window.removeEventListener("pointerdown", touched, true); };
   }, [after]);
-  return asleep ? <button type="button" class="asleep" aria-label="Wake the screen" onClick={() => setAsleep(false)} /> : null;
+  // A finger on the slider changes this many times a second; the backlight only needs the latest.
+  useEffect(() => { const t = setTimeout(() => host.backlight?.(brightness, !asleep), 60); return () => clearTimeout(t); }, [host, brightness, asleep]);
+  if (asleep) return <button type="button" class="asleep" aria-label="Wake the screen" onClick={() => setAsleep(false)} />;
+  return !host.backlight && brightness < 100 ? <div class="dimmer" style={{ opacity: (100 - brightness) * 0.0085 }} /> : null;
 }

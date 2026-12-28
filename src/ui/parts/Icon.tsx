@@ -34,6 +34,17 @@ const ICONS = {
   load: <><path d="M12 3.5v9M8 9l4 4 4-4" /><path d="M7 16h10l-3 4.5h-4z" /></>,
   unload: <><path d="M12 13V4M8 7.5l4-4 4 4" /><path d="M7 16h10l-3 4.5h-4z" /></>,
   edit: <><path d="M5 19l1-4L16 5l3 3L9 18z" /><path d="m14 7 3 3" /></>,
+  key: <><circle cx="8" cy="12" r="4" /><path d="M12 12h8.5v4M16.5 12v3" /></>,
+  wifi: <><path d="M4 10a11.5 11.5 0 0 1 16 0M7 13.3a7.3 7.3 0 0 1 10 0" /><circle cx="12" cy="17" r="1.3" /></>,
+  lock: <><rect x="5.5" y="10.5" width="13" height="9.5" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></>,
+  eye: <><path d="M3 12c2.5-4.2 5.5-6 9-6s6.5 1.8 9 6c-2.5 4.2-5.5 6-9 6s-6.5-1.8-9-6z" /><circle cx="12" cy="12" r="2.6" /></>,
+  code: <><path d="M4 5h16v14H4z" /><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4" /></>,
+  screen: <><path d="M3.5 5h17v11.5h-17zM9 20h6M12 16.5V20" /></>,
+  machine: <><path d="M4.5 4h15v16h-15zM4.5 9h15M8 16.5h8" /><path d="M10.5 9v2.5l1.5 1.5 1.5-1.5V9" /></>,
+  info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.6v.1" /></>,
+  shift: <path d="M12 4.5 19.5 12H15.5v6.5h-7V12H4.5z" />,
+  halt: <><path d="M8.300 3.5h7.400l4.8 4.8v7.400l-4.8 4.8H8.300l-4.8-4.8V8.300z" /><path d="M12 8v4.5M12 16v.1" /></>,
+  motor: <><circle cx="12" cy="12" r="8.5" /><path d="M8.5 15.5v-7l3.5 4 3.5-4v7" /></>,
   plug: <><path d="M9 4v4M15 4v4M7 8h10v3.5a5 5 0 0 1-10 0zM12 16.5V20" /></>,
 } satisfies Record<string, ComponentChildren>;
 

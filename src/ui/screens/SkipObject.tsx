@@ -24,6 +24,7 @@ export function SkipObject({ onClose }: { onClose: () => void }) {
           <rect x="-3" y="-3" width={w + 6} height={h + 6} rx="12" fill="#1a1c1e" stroke="#4a4f55" stroke-width="2" />
           <path d={[1, 2, 3, 4, 5, 6].map((i) => `M${(w * i) / 7} 0V${h}M0 ${(h * i) / 7}H${w}`).join("")} stroke="#2c3034" stroke-width="1.5" />
           {objects.map((o, i) => {
+            if (!o.outline.length) return null; // still in the list
             const [x, y] = middle(o);
             return (
               <g key={o.name} class={`object ${o.skipped ? "gone" : ""} ${o.name === picked ? "picked" : ""}`} onClick={() => !o.skipped && setPicked(o.name)}>
@@ -38,7 +39,7 @@ export function SkipObject({ onClose }: { onClose: () => void }) {
           <div class="scroll" ref={list}>
             {objects.map((o, i) => (
               <button type="button" class="row" key={o.name} disabled={o.skipped} aria-pressed={o.name === picked} onClick={() => setPicked(o.name)}>
-                <b class="row-number">{i + 1}</b><span class="one-line">{o.name}</span>{(o.skipped || o.current) && <span class="dim">{o.skipped ? "Skipped" : "Now"}</span>}
+                <b class="row-number">{i + 1}</b><span class="two-lines">{o.name}</span>{(o.skipped || o.current) && <span class="dim">{o.skipped ? "Skipped" : "Now"}</span>}
               </button>
             ))}
           </div>

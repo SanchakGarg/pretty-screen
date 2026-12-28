@@ -1,0 +1,26 @@
+#!/bin/bash
+# Stands in for systemd inside the test container: runs the two services directly.
+cmd=$1; shift
+svc=${!#}
+case $cmd in
+  daemon-reload|enable) exit 0 ;;
+  restart|start|stop)
+    case $svc in
+      mosquitto)
+        pkill -x mosquitto; for _ in $(seq 50); do pgrep -x mosquitto >/dev/null || break; sleep 0.1; done
+        [ "$cmd" = stop ] && exit 0
+        mkdir -p /run/mosquitto; chown mosquitto /run/mosquitto
+        mosquitto -d -c /etc/mosquitto/mosquitto.conf || exit 1
+        for _ in $(seq 50); do (echo > /dev/tcp/127.0.0.1/1883) 2>/dev/null && exit 0; sleep 0.1; done; exit 1 ;;
+      pretty-screen-host)
+        [ -f /run/psh.pid ] && kill "$(cat /run/psh.pid)" 2>/dev/null && for _ in $(seq 50); do kill -0 "$(cat /run/psh.pid)" 2>/dev/null || break; sleep 0.1; done
+        [ "$cmd" = stop ] && exit 0
+        exec_line=$(sed -n 's/^ExecStart=//p' /etc/systemd/system/pretty-screen-host.service)
+        user=$(sed -n 's/^User=//p' /etc/systemd/system/pretty-screen-host.service)
+        extra=""; [ -f /etc/default/pretty-screen-host ] && extra=$(sed -n 's/^EXTRA_ARGS=//p' /etc/default/pretty-screen-host)
+        exec_line=${exec_line//\$EXTRA_ARGS/$extra}
+        setsid runuser -u "$user" -- bash -c "echo \$\$ > /tmp/psh.pid; exec $exec_line" >>/tmp/psh.log 2>&1 < /dev/null &
+        sleep 0.5; cp /tmp/psh.pid /run/psh.pid 2>/dev/null; exit 0 ;;
+    esac ;;
+esac
+exit 0

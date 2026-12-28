@@ -1,4 +1,6 @@
-import { useP } from "../store";
+import { useEffect, useState } from "preact/hooks";
+import type { PrinterState } from "../../logic/contract";
+import { useNav, useP, usePrinter } from "../store";
 
 /*
  * A Voron 2.4 seen from slightly above and to the left of its front doors, projected from real
@@ -13,7 +15,7 @@ const line = (...p: P3[]) => `M${p.map((q) => flat(q).map((n) => n.toFixed(1)).j
 const poly = (...p: P3[]) => `${line(...p)}Z`;
 /** a circle drawn on a face that looks to the front */
 const disc = (x: number, y: number, z: number, r: number) => poly(...Array.from({ length: 24 }, (_, i): P3 => [x + r * Math.cos((i * Math.PI) / 12), y, z + r * Math.sin((i * Math.PI) / 12)]));
-const shift = (p: P3) => { const [x, y] = flat(p); return { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` }; };
+const shift = (p: P3) => { const [x, y] = flat(p); return `translate(${x.toFixed(1)} ${y.toFixed(1)})`; };
 
 type Tones = [top: string, front: string, right: string];
 const FRAME: Tones = ["#686e76", "#454a51", "#2f3338"];
@@ -81,22 +83,39 @@ const HEAD = <>
   <path d={poly([-20, -34, 70], [20, -34, 70], [14, -34, 82], [-14, -34, 82])} fill="#1b1d1f" />
 </>;
 
+/** Where to draw the toolhead: steps of 4 mm (under 3 px), kept inside the machine. Not homed yet means a neutral place. */
+const spot = (s: PrinterState): string => {
+  const step = (v: number, max: number) => Math.round(Math.min(max, Math.max(0, v)) / 4) * 4;
+  return s.position ? [step(s.position.x, 350), step(s.position.y, 350), step(s.position.z, 310)].join() : "90,130,190";
+};
+
+/**
+ * Every move makes the browser paint the whole machine again, in software on the printer. So it looks at the
+ * toolhead twice a second and draws only when that has changed; nothing glides in between.
+ */
+function useSpot(): number[] {
+  const printer = usePrinter();
+  const awake = useNav((n) => !n.asleep);
+  const [at, setAt] = useState(() => spot(printer.get()));
+  useEffect(() => { if (!awake) return; const look = () => setAt(spot(printer.get())); look(); const t = setInterval(look, 500); return () => clearInterval(t); }, [printer, awake]);
+  return at.split(",").map(Number);
+}
+
 /** Follows the real toolhead: height, position, chamber light and a glowing nozzle when it is hot. */
 export function Voron() {
-  const [x, y, z] = useP((s) => (s.position ? [Math.round(s.position.x), Math.round(s.position.y), Math.round(s.position.z)] : [90, 130, 190]));
+  const [x, y, z] = useSpot();
   const lit = useP((s) => s.light);
   const hot = useP((s) => s.nozzle.now > 60);
   return (
     <svg class="voron" viewBox="-12 -628 648 700" aria-label="Voron 2.4" role="img">
-      {BACK}
-      <g class="lamp" style={{ opacity: lit ? 1 : 0 }}>{LIT}</g>
+      {lit ? LIT : BACK}
       {INSIDE}
-      <g class="axis" style={shift([0, 0, z!])}>
+      <g transform={shift([0, 0, z!])}>
         <Box at={RAIL} size={[14, 370, 18]} tones={METAL} />
-        <g class="axis" style={shift([0, y!, 0])}>
+        <g transform={shift([0, y!, 0])}>
           <Box at={[54, 75, BED + 38]} size={[352, 18, 20]} tones={DARK} />
           <path d={line([54, 75, BED + 50], [406, 75, BED + 50])} stroke="#b7bcc2" stroke-width="5" />
-          <g class="axis" style={shift([x! + 55, 0, 0])}>
+          <g transform={shift([x! + 55, 0, 0])}>
             <g transform={`translate(${flat([0, 55, BED]).map((n) => n.toFixed(1)).join(" ")})`}>
               {HEAD}
               <path d={poly([-9, -9, 12], [9, -9, 12], [3, -9, 0], [-3, -9, 0])} fill={hot ? "var(--hot)" : "#c9a45a"} />

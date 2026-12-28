@@ -6,7 +6,7 @@ import { Button, Confirm, Overlay, Thumb } from "../parts/controls";
 import { act, go, nav, useNav, useP, usePrinter } from "../store";
 import { SpoolFlow } from "./SpoolFlow";
 
-/** Every print starts here: filament unknown, filament wrong, or a last look at the plate. */
+/** Every print starts here. Without a saved filament there is no way past; a different one can be printed anyway. */
 export function StartPrint() {
   const file = useNav((n) => n.starting);
   return file && <Asking key={file.path} file={file} />;
@@ -23,17 +23,17 @@ function Asking({ file }: { file: PrintFile }) {
   };
   if (choosing) return <SpoolFlow kind="edit" from={spool} onClose={() => setChoosing(false)} onSave={async (s) => { if (await act(printer.saveSpool(s))) { setAnyway(false); setChoosing(false); } }} />;
 
-  const check = anyway ? "ok" : checkStart(file, spool);
-  if (check === "no-spool") {
+  const check = checkStart(file, spool);
+  if (check === "no-spool" || !spool) {
     return (
       <Overlay label="Which filament is loaded?" onClose={close}>
         <h2>Which filament is loaded?</h2>
-        <div class="sheet-text"><p>Nothing is saved for this printer yet.{file.family ? ` This file is made for ${file.family}.` : ""}</p></div>
-        <div class="answers"><Button big onPress={close}>Cancel</Button><Button big onPress={() => setAnyway(true)}>Skip</Button><Button big tone="main" onPress={() => setChoosing(true)}>Choose filament</Button></div>
+        <div class="sheet-text"><p>A print can only start once this is saved.{file.family ? ` This file is made for ${file.family}.` : ""}</p></div>
+        <div class="answers"><Button big onPress={close}>Cancel</Button><Button big tone="main" onPress={() => setChoosing(true)}>Choose filament</Button></div>
       </Overlay>
     );
   }
-  if (check === "mismatch" && spool) {
+  if (check === "mismatch" && !anyway) {
     return (
       <Overlay label="Wrong filament" onClose={close}>
         <h2>This file is made for {file.family}</h2>
@@ -47,7 +47,7 @@ function Asking({ file }: { file: PrintFile }) {
   }
   return (
     <Confirm title="Is the plate clear?" yes={busy ? "Starting" : "Start print"} onNo={close} onYes={() => !busy && void start()}>
-      <div class="ready"><Thumb src={file.thumb} /><div><b class="two-lines">{file.name}</b><span>{duration(file.estimate)}, {grams(file.grams)}{spool ? ` of ${spool.colourName} ${spool.type}` : ""}</span></div></div>
+      <div class="ready"><Thumb src={file.thumb} /><div><b class="two-lines">{file.name}</b><span>{file.estimate > 0 ? `${duration(file.estimate)}, ` : ""}{file.grams > 0 ? `${grams(file.grams)} of ` : ""}{spool.colourName} {spool.type}</span></div></div>
     </Confirm>
   );
 }

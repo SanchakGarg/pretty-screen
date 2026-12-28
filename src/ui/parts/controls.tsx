@@ -34,6 +34,11 @@ export function Confirm({ title, children, no = "Cancel", yes, onNo, onYes, dang
   );
 }
 
+/** A list that could not be read, and the way to ask again. */
+export function Failed({ text, onAgain }: { text: string; onAgain: () => void }) {
+  return <div class="failed"><p class="dim">{text}</p><Button big icon="restart" onPress={onAgain}>Try again</Button></div>;
+}
+
 export function Segments<T extends string | number>({ options, value, onPick, off, label }: { options: { value: T; text: string }[]; value: T; onPick: (v: T) => void; off?: boolean; label: string }) {
   return (
     <div class="segments" role="group" aria-label={label}>
@@ -96,31 +101,6 @@ export function Keypad({ title, unit = "°C", max, start, presets, onSet, onClos
   );
 }
 
-const LETTERS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"], DIGITS = ["1234567890", "-_+.()&#", "/,:'%@"];
-/** The printer has no keyboard, so this is it. */
-export function Keyboard({ value, onChange, onDone, doneText = "Done", capital }: { value: string; onChange: (v: string) => void; onDone: () => void; doneText?: string; capital?: boolean }) {
-  const [digits, setDigits] = useState(false);
-  const rows = digits ? DIGITS : LETTERS;
-  const up = capital && !digits && (value === "" || value.endsWith(" "));
-  const type = (c: string) => onChange((value + (up ? c.toUpperCase() : c)).slice(0, 40));
-  return (
-    <div class="keyboard">
-      {rows.map((row, i) => (
-        <div class="keyrow" key={i}>
-          {i === 2 && <button type="button" class="key wide small" onClick={() => setDigits(!digits)}>{digits ? "abc" : "123"}</button>}
-          {[...row].map((c) => <button type="button" class="key" key={c} onClick={() => type(c)}>{up ? c.toUpperCase() : c}</button>)}
-          {i === 2 && <button type="button" class="key wide" aria-label="Delete" onClick={() => onChange(value.slice(0, -1))}><Icon name="erase" /></button>}
-        </div>
-      ))}
-      <div class="keyrow">
-        <button type="button" class="key wide small" onClick={() => onChange("")}>Clear</button>
-        <button type="button" class="key space small" onClick={() => value && !value.endsWith(" ") && onChange(value + " ")}>space</button>
-        <button type="button" class="key wide small go" onClick={onDone}>{doneText}</button>
-      </div>
-    </div>
-  );
-}
-
 /** Finger scrolling is the browser's own. This adds the same drag for a mouse, so it feels the same in the simulation. */
 export function useDragScroll() {
   const ref = useRef<HTMLDivElement>(null);
@@ -128,7 +108,7 @@ export function useDragScroll() {
     const el = ref.current;
     if (!el) return;
     let from: { y: number; top: number } | null = null, dragged = false;
-    const down = (e: PointerEvent) => { dragged = false; if (e.pointerType === "mouse") from = { y: e.clientY, top: el.scrollTop }; };
+    const down = (e: PointerEvent) => { dragged = false; if (e.pointerType === "mouse" && !(e.target as Element).closest(".slider, .picker")) from = { y: e.clientY, top: el.scrollTop }; };
     const move = (e: PointerEvent) => {
       if (!from) return;
       const scale = el.getBoundingClientRect().height / el.offsetHeight || 1;
@@ -145,8 +125,14 @@ export function useDragScroll() {
   return ref;
 }
 
-export function Thumb({ src, alt = "" }: { src: string | null; alt?: string }) {
-  const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [src]);
-  return <div class="thumb">{src && !broken ? <img src={src} alt={alt} loading="lazy" decoding="async" draggable={false} onError={() => setBroken(true)} /> : <Icon name="files" size={48} />}</div>;
+/** A slicer's picture of the part. Our own icon holds the place until it has arrived, or when there is none. */
+export function Thumb({ src }: { src: string | null }) {
+  return <div class="thumb">{src ? <Picture key={src} src={src} /> : <Icon name="files" size={48} />}</div>;
+}
+function Picture({ src }: { src: string }) {
+  const [state, setState] = useState<"waiting" | "here" | "broken">("waiting");
+  return <>
+    {state !== "here" && <Icon name="files" size={48} />}
+    {state !== "broken" && <img src={src} alt="" loading="lazy" decoding="async" draggable={false} class={state === "here" ? "" : "waiting"} onLoad={() => setState("here")} onError={() => setState("broken")} />}
+  </>;
 }

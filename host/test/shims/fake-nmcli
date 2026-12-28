@@ -1,0 +1,55 @@
+#!/usr/bin/python3
+"""A stand-in nmcli for the tests. State in /tmp/nm-state.json, every call logged to /tmp/nm-argv.log."""
+import json, os, sys, time, uuid
+S = "/tmp/nm-state.json"
+argv = sys.argv[1:]
+open("/tmp/nm-argv.log", "a").write(json.dumps(argv) + "\n")
+st = json.load(open(S))
+def save(): json.dump(st, open(S, "w"))
+def esc(s): return s.replace("\\", "\\\\").replace(":", "\\:")
+# drop global options
+a = list(argv); ask = "--ask" in a
+while a and a[0] in ("-t", "-w", "-f", "-g", "--ask"):
+    a.pop(0) if a[0] in ("-t", "--ask") else (a.pop(0), a.pop(0))
+fieldsel = None
+if "-f" in argv: fieldsel = argv[argv.index("-f") + 1]
+def prof(u): return st["profiles"][u]
+if a[:3] == ["device", "wifi", "list"]:
+    seen = set()
+    for ap in st["aps"]:
+        inuse = "*" if st["active"] and prof(st["active"])["ssid"] == ap["ssid"] and ap["ssid"] not in seen else " "
+        seen.add(ap["ssid"])
+        print(":".join([inuse, esc(ap["ssid"]), str(ap["signal"]), ap["sec"]]))
+elif a[:2] == ["connection", "show"] and "--active" in a:
+    if st["active"]: print(f"{st['active']}:802-11-wireless:wlan0")
+elif a[:2] == ["connection", "show"] and a[2:3] == ["uuid"]:
+    print("802-11-wireless.ssid:" + esc(prof(a[3])["ssid"]))
+elif a[:2] == ["connection", "show"]:
+    for u, p in st["profiles"].items(): print(f"{u}:802-11-wireless")
+    print("aaaa:ethernet")
+elif a[:2] == ["connection", "up"]:
+    u = a[3]
+    if u not in st["profiles"] or st["profiles"][u].get("stale"): print("Error: Secrets were required, but not provided."); sys.exit(4)
+    st["active"] = u; save()
+elif a[:2] == ["connection", "delete"]:
+    key, val = a[2], a[3]
+    for u in [u for u, p in st["profiles"].items() if (u == val if key == "uuid" else p["name"] == val)]:
+        del st["profiles"][u]
+        if st["active"] == u: st["active"] = None
+    save()
+elif a[:2] == ["device", "show"]:
+    u = st["active"]
+    if u and not st["noip"].get(prof(u)["ssid"]): print("IP4.ADDRESS[1]:192.0.2.5/24")
+elif a[:3] == ["device", "wifi", "connect"]:
+    ssid, name = a[3], a[5]
+    ap = next(x for x in st["aps"] if x["ssid"] == ssid)
+    pw = sys.stdin.readline().rstrip("\n") if ask else ""
+    nu = str(uuid.uuid4())
+    st["profiles"][nu] = {"name": name, "ssid": ssid, "psk": pw}
+    st["active"] = None; save()  # NetworkManager leaves the old network first
+    if ssid in st.get("hang", []): time.sleep(60)
+    if ap["sec"] != "--" and pw != st["psk"].get(ssid):
+        print("Error: Connection activation failed: Secrets were required, but not provided."); sys.exit(4)
+    st["active"] = nu; save()
+else:
+    print("unsupported", a, file=sys.stderr); sys.exit(2)

@@ -5,7 +5,7 @@ import { Button, Confirm, Overlay, Thumb } from "../parts/controls";
 import { Icon } from "../parts/Icon";
 import { SpoolArt } from "../parts/Spool";
 import { Voron } from "../parts/Voron";
-import { act, go, isFree, nav, useP, usePrinter } from "../store";
+import { act, go, isFree, nav, useBeat, useP, usePrinter } from "../store";
 import { SkipObject } from "./SkipObject";
 
 export function HomeScreen() {
@@ -78,7 +78,8 @@ function Growing() {
 function Bar() {
   const at = useP((s) => Math.round((s.job?.progress ?? 0) * 500) / 500);
   const busy = useP((s) => s.phase === "preparing");
-  return <div class={`bar ${busy ? "busy" : ""}`}><div style={{ transform: `scaleX(${busy ? 1 : at})` }} /></div>;
+  const beat = useBeat(busy, 1000);
+  return <div class="bar"><div style={busy ? { opacity: beat % 2 ? 0.55 : 0.25 } : { transform: `scaleX(${at})` }} /></div>;
 }
 
 function Big() {
@@ -92,10 +93,10 @@ function Big() {
 function Facts() {
   const left = useP((s) => (s.phase === "preparing" ? s.job?.file.estimate ?? null : s.job?.remaining ?? null));
   const words = useP((s) => (s.phase === "preparing" ? "print time" : "left"));
-  const layer = useP((s) => (s.job && s.phase !== "preparing" ? `${s.job.layer} / ${s.job.layers}` : ""));
+  const layer = useP((s) => (s.job && s.phase !== "preparing" ? (s.job.layers ? `${s.job.layer} / ${s.job.layers}` : s.job.layer ? String(s.job.layer) : "") : ""));
   return (
     <div class="facts">
-      <span><Icon name="clock" /><b>{left === null ? "Working it out" : duration(left)}</b>{left !== null && <i>{words}</i>}</span>
+      <span><Icon name="clock" /><b>{!left ? "Working it out" : duration(left)}</b>{!!left && <i>{words}</i>}</span>
       {layer && <span><Icon name="layers" /><b>{layer}</b><i>layers</i></span>}
     </div>
   );
@@ -146,7 +147,7 @@ function Printing() {
 }
 
 export function Tile({ icon, text, onPress, off, on, tone = "" }: { icon: Parameters<typeof Icon>[0]["name"]; text: string; onPress: () => void; off?: boolean; on?: boolean; tone?: "main" | "danger" | "" }) {
-  return <button type="button" class={`tile ${tone} ${on ? "on" : ""}`} disabled={off} onClick={onPress}><Icon name={icon} size={34} /><span>{text}</span></button>;
+  return <button type="button" class={`tile ${tone} ${on ? "on" : ""}`} disabled={off} onClick={onPress}><i class="chip"><Icon name={icon} size={32} /></i><span>{text}</span></button>;
 }
 
 /** Finished or stopped: what came of it, then back to idle. */
@@ -163,7 +164,7 @@ function Over() {
           <p class="job-name two-lines">{file?.name}</p>
           <div class="facts">
             {job && <span><Icon name="clock" /><b>{duration(job.elapsed)}</b></span>}
-            {done && file ? <span><Icon name="weight" /><b>{grams(file.grams)}</b></span> : job && <span><Icon name="layers" /><b>{job.at}%</b><i>printed</i></span>}
+            {done && file ? file.grams > 0 && <span><Icon name="weight" /><b>{grams(file.grams)}</b></span> : job && <span><Icon name="layers" /><b>{job.at}%</b><i>printed</i></span>}
           </div>
         </div>
       </section>

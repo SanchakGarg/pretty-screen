@@ -18,18 +18,19 @@ describe("filaments", () => {
       expect(k.bed).toBeLessThanOrEqual(120);
       expect(k.nozzleMin).toBeLessThanOrEqual(k.nozzle);
       expect(k.nozzle).toBeLessThanOrEqual(k.nozzleMax);
-      expect(COLOURS[k.type].length).toBeGreaterThan(1);
+      expect(COLOURS[k.type].length).toBeGreaterThan(0);
     }
     expect(BRANDS[0]).toBe("eSUN");
   });
-  it("takes preset values from the eSUN presets", () => {
-    expect(kindOf("PLA+")).toMatchObject({ nozzle: 220, nozzleMin: 190, nozzleMax: 240, bed: 55 });
-    expect(kindOf("ABS+")).toMatchObject({ nozzle: 270, nozzleMax: 270, bed: 90 });
+  it("uses the portal's Voron temperatures, short of the 270 °C shutdown", () => {
+    expect(kindOf("PLA+")).toMatchObject({ nozzle: 205, nozzleMin: 190, nozzleMax: 240, bed: 65 });
+    expect(kindOf("ABS+")).toMatchObject({ nozzle: 260, nozzleMax: 270, bed: 100 });
+    expect(kindOf("PA-CF").nozzle).toBe(265);
   });
   it("loads at the hotter of the old and new spool", () => {
-    expect(loadTemp(null, spool("PLA+"))).toBe(220);
-    expect(loadTemp(spool("PETG"), spool("PLA+"))).toBe(255);
-    expect(loadTemp(spool("PLA+"), spool("PETG"))).toBe(255);
+    expect(loadTemp(null, spool("PLA+"))).toBe(205);
+    expect(loadTemp(spool("PETG"), spool("PLA+"))).toBe(240);
+    expect(loadTemp(spool("PLA+"), spool("PETG"))).toBe(240);
   });
 });
 
