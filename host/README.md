@@ -29,7 +29,7 @@ Publish to `device/<serial>/request`: `{"sequence_id":"1","command":"..."}`. Abo
 |---|---|
 | `get` | full state to the report topic |
 | `files` | reply `data.files`: path, modified, size, estimate, family |
-| `print` | `file`, optional `allow_mismatch: true`. Refused with no filament saved, a family mismatch, an unknown file, or a busy printer |
+| `print` | `file`. Uses whatever filament is saved; the reply says so when the file was made for another. Refused with none saved, an unknown file, or a busy printer |
 | `pause` / `resume` / `stop` | by state: pause while printing, resume while paused, stop while preparing, printing or paused |
 | `set_nozzle` / `set_bed` | `temp` as a whole number, 0 to 270 / 0 to 120 |
 | `set_fan` | `percent` 0 to 100 |

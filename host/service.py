@@ -17,7 +17,7 @@ SEQ_RE = re.compile(r"[A-Za-z0-9_.-]{1,32}")
 TEXT_RE = re.compile(r"[^\x00-\x1f\x7f]{1,32}")
 COLOUR_RE = re.compile(r"#[0-9A-Fa-f]{6}")
 SPOOL_KEYS = {"brand", "type", "colourName", "colour", "nozzle"}
-COMMANDS = {"get": ((), ()), "files": ((), ()), "print": (("file",), ("allow_mismatch",)), "pause": ((), ()), "resume": ((), ()), "stop": ((), ()),
+COMMANDS = {"get": ((), ()), "files": ((), ()), "print": (("file",), ()), "pause": ((), ()), "resume": ((), ()), "stop": ((), ()),
             "set_nozzle": (("temp",), ()), "set_bed": (("temp",), ()), "set_fan": (("percent",), ()), "set_speed": (("mode",), ()), "set_filament": (("filament",), ())}
 
 
@@ -467,8 +467,8 @@ class Bridge:
         return f"{len(out)} files.", {"files": out}
 
     async def c_print(self, m):
-        f, allow = m["file"], m.get("allow_mismatch", False)
-        if not isinstance(f, str) or not 0 < len(f) < 256 or not isinstance(allow, bool):
+        f = m["file"]
+        if not isinstance(f, str) or not 0 < len(f) < 256:
             raise Refuse("Bad fields.")
         self.need_ready()
         if self.phase_stage()[0] not in ("idle", "done", "cancelled") or self.busy():
@@ -479,10 +479,8 @@ class Bridge:
         if f not in {x["path"] for x in await self.rpc("server.files.list", {"root": "gcodes"})}:
             raise Refuse("No such file.")
         want, have = file_family(await self.get_meta(f)), FAMILY[self.spool["type"]]
-        if want and want != family(have) and not allow:
-            raise Refuse(f"File is {want}, filament is {have}.")
         await self.rpc("printer.print.start", {"filename": f})
-        return "Started."
+        return f"Started. File is made for {want}, {have} is loaded." if want and want != family(have) else "Started."
 
     async def c_pause(self, m):
         self.need_ready()

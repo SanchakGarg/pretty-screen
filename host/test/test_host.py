@@ -241,11 +241,9 @@ def test_print_rules(idle, mq):
     assert not mq.cmd("print", file="nothere.gcode")["ok"]
     assert not mq.cmd("print", file="../etc/passwd")["ok"]
     assert not mq.cmd("print", file=5)["ok"]
-    assert not mq.cmd("print", file="cube.gcode", allow_mismatch="yes")["ok"]
-    r = mq.cmd("print", file="sub/benchy.gcode")  # PETG file, PLA filament
-    assert not r["ok"] and "PETG" in r["message"]
     assert not idle.called("printer.print.start")
-    assert mq.cmd("print", file="sub/benchy.gcode", allow_mismatch=True)["ok"]
+    r = mq.cmd("print", file="sub/benchy.gcode")  # PETG file, PLA filament: uses what is loaded, and says so
+    assert r["ok"] and "PETG" in r["message"]
     assert idle.called("printer.print.start")[-1][1] == {"filename": "sub/benchy.gcode"}
     time.sleep(1.2)
     assert mq.state(lambda d: d["state"] == "printing")
