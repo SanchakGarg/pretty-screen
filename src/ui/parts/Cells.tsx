@@ -69,7 +69,7 @@ export function ZOffsetCell() {
           {Z_STEPS.map((s) => <button type="button" class="btn plain" key={s} aria-label={`${s < 0 ? "Lower" : "Raise"} ${Math.abs(s)} mm`} onClick={() => void act(printer.nudgeZ(s))}>{s < 0 ? "−" : "+"}{Math.abs(s)}</button>)}
         </div>
         <p class="z-ends"><span>Lower</span><span>Raise</span></p>
-        <button type="button" class="pick" disabled={z === 0} onClick={() => void act(printer.nudgeZ(null))}>Back to 0<span>{zWords(z)} mm now</span><i class="none" /></button>
+        <button type="button" class="pick z-reset" disabled={z === 0} onClick={() => void act(printer.nudgeZ(null))}>Back to 0<span>{zWords(z)} mm now</span><i class="none" /></button>
       </Overlay>
     )}
   </>;

@@ -229,6 +229,9 @@
 .z-hint { margin: 0 0 12px; color: var(--dim); font-size: 14px; }
 .z-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .device .z-steps button { height: 56px; padding: 0; font-size: 18px; }
+.device .z-reset { margin-top: 4px; background: var(--raised); border: 1px solid var(--edge); border-radius: 14px; color: var(--accent-text); font-weight: 500; }
+.device .z-reset:active:not(:disabled) { background: var(--pressed); }
+.device .z-reset:disabled { background: none; border-color: var(--line); color: var(--off); font-weight: 400; }
 .z-ends { display: flex; justify-content: space-between; margin: 6px 4px 8px; color: var(--dim); font-size: 13px; }
 .device .pick { height: 60px; padding: 0 14px; display: flex; align-items: center; gap: 12px; }
 .pick span { flex: 1; text-align: right; color: var(--dim); }
