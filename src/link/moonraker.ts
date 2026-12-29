@@ -334,7 +334,7 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
     return {
       id, name: hostname ? hostname[0]!.toUpperCase() + hostname.slice(1) : "Printer", code: id === "november" ? "M-BK2A" : "M-M0XP", link: link === "online" && starting() ? "connecting" : link, phase: p, stage: stage(p),
       error: p === "error" ? (wh?.state === "shutdown" || wh?.state === "error" ? String(wh.state_message || klippyMsg || "The printer has an error.") : String(st.print_stats?.message || "The print stopped with an error.")) : null,
-      nozzle: heat(st.extruder), bed: heat(st.heater_bed), fan: Math.round(n(st.fan?.speed) * 100), light: lightOn, speed: speedMode(),
+      nozzle: heat(st.extruder), bed: heat(st.heater_bed), fan: Math.round(n(st.fan?.speed) * 100), light: lightOn, speed: speedMode(), zOffset: Math.round(n(st.gcode_move?.homing_origin?.[2]) * 1000) / 1000,
       homed: homed(), position: homed() && pos ? { x: r1(n(pos[0])), y: r1(n(pos[1])), z: r1(n(pos[2])) } : null, limits: limits(), moving: has("home") || has("level") || has("jog"),
       job: job(p), lastFile: (() => { const fn = st.print_stats?.filename; if (fn) lastFile = meta(fn)!.file; return lastFile; })(), spool, filament: filament(),
       network: { ssid: wifi.ssid, ip, bars: wifi.bars }, versions: { klipper: klipperV, moonraker: moonrakerV, screen: SCREEN_VERSION },
@@ -722,6 +722,14 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
       } else if (macro("set_nozzle_leds_on") && macro("set_nozzle_leds_off")) await script("other", on ? "set_nozzle_leds_on" : "set_nozzle_leds_off");
       else throw new Error("This printer has no light I can switch.");
       lightOn = on; touchedLight = Date.now(); touch();
+    },
+    async nudgeZ(mm) {
+      ready();
+      if (mm === null) return void (await script("other", "SET_GCODE_OFFSET Z=0 MOVE=1"));
+      if (!Number.isFinite(mm) || Math.abs(mm) > 0.5) throw new Error("That is not a Z step.");
+      const now = n(st.gcode_move?.homing_origin?.[2]);
+      if (Math.abs(now + mm) > 2) throw new Error("The Z offset cannot go past 2 mm either way.");
+      await script("other", `SET_GCODE_OFFSET Z_ADJUST=${g(Math.round(mm * 1000) / 1000)} MOVE=1`);
     },
     async setSpeed(mode) {
       ready();

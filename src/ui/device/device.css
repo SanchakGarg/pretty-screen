@@ -111,7 +111,7 @@
 .cells.two { grid-template: 1fr 1fr / 1fr 1fr; }
 .cells.two > :nth-child(2) { border-top: 0; }
 .cells.two > :nth-child(even) { border-left: 1px solid var(--line); }
-.cells.across { grid-template: 100% / 1.16fr 1.16fr 0.9fr 0.9fr 1fr; }
+.cells.across { grid-template: 100% / 1.1fr 1.1fr 0.85fr 0.8fr 1fr 1.05fr; }
 .cells.across > * + * { border-top: 0; border-left: 1px solid var(--line); }
 .device .cells.across .cell { padding: 0 12px; }
 .cells.across .cell-value b { font-size: 26px; }
@@ -226,6 +226,10 @@
 .fan-value { display: flex; align-items: baseline; gap: 4px; }
 .device .fan-value strong { font-size: 44px; line-height: 1.2; font-weight: 400; }
 .fan-value i { font-size: 20px; color: var(--dim); }
+.z-hint { margin: 0 0 12px; color: var(--dim); font-size: 14px; }
+.z-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.device .z-steps button { height: 56px; padding: 0; font-size: 18px; }
+.z-ends { display: flex; justify-content: space-between; margin: 6px 4px 8px; color: var(--dim); font-size: 13px; }
 .device .pick { height: 60px; padding: 0 14px; display: flex; align-items: center; gap: 12px; }
 .pick span { flex: 1; text-align: right; color: var(--dim); }
 .pick .icon { color: var(--accent-text); }

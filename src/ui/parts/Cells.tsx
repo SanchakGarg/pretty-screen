@@ -49,6 +49,32 @@ export function LightCell() {
   return <Cell icon="light" name="Light" on={light} off={!usable} onPress={() => act(printer.setLight(!light))}><i class="switch" role="img" aria-label={light ? "On" : "Off"} /></Cell>;
 }
 
+const Z_STEPS = [-0.05, -0.01, 0.01, 0.05];
+const zWords = (z: number) => `${z > 0 ? "+" : z < 0 ? "−" : ""}${Math.abs(z).toFixed(3)}`;
+
+/** The live Z offset: nudge the nozzle up or down while it prints, like the first-layer calibration. */
+export function ZOffsetCell() {
+  const printer = usePrinter();
+  const z = useP((s) => s.zOffset), usable = useReach();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return <>
+    <Cell icon="nozzle" name="Z offset" off={!usable} onPress={() => setOpen(true)}><b class="word">{zWords(z)}</b><i>mm</i></Cell>
+    {open && (
+      <Overlay label="Z offset" side onClose={close}>
+        <SideHead title="Z offset" onClose={close} />
+        <p class="fan-value"><strong>{zWords(z)}</strong><i>mm</i></p>
+        <p class="z-hint">Lower squashes the first layer more; higher if it scrapes. Works right away while printing.</p>
+        <div class="z-steps" role="group" aria-label="Move the nozzle">
+          {Z_STEPS.map((s) => <button type="button" class="btn plain" key={s} aria-label={`${s < 0 ? "Lower" : "Raise"} ${Math.abs(s)} mm`} onClick={() => void act(printer.nudgeZ(s))}>{s < 0 ? "−" : "+"}{Math.abs(s)}</button>)}
+        </div>
+        <p class="z-ends"><span>Lower</span><span>Raise</span></p>
+        <button type="button" class="pick" disabled={z === 0} onClick={() => void act(printer.nudgeZ(null))}>Back to 0<span>{zWords(z)} mm now</span><i class="none" /></button>
+      </Overlay>
+    )}
+  </>;
+}
+
 const SPEEDS: { value: SpeedMode; text: string }[] = [{ value: "silent", text: "Silent" }, { value: "standard", text: "Standard" }, { value: "sport", text: "Sport" }, { value: "ludicrous", text: "Ludicrous" }];
 
 export function SpeedCell() {

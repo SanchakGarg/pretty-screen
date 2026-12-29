@@ -47,6 +47,7 @@ export interface PrinterState {
   link: "connecting" | "online" | "offline";
   phase: Phase; stage: Stage; /** Klipper's own message when phase is "error" */ error: string | null;
   nozzle: Heat; bed: Heat; /** 0 to 100 */ fan: number; light: boolean; speed: SpeedMode;
+  /** mm: the live Z offset (babystep) on top of the probe's, positive raises the nozzle */ zOffset: number;
   homed: boolean; /** mm, null until homed */ position: { x: number; y: number; z: number } | null;
   limits: { x: number; y: number; z: number; nozzle: number; bed: number };
   /** a jog, home or levelling move is running */ moving: boolean;
@@ -74,6 +75,7 @@ export interface Printer {
   home(axes?: "xy" | "z"): Promise<void>; jog(axis: "x" | "y" | "z", mm: number): Promise<void>; level(): Promise<void>;
   setNozzle(c: number): Promise<void>; setBed(c: number): Promise<void>; setFan(percent: number): Promise<void>;
   setLight(on: boolean): Promise<void>; setSpeed(mode: SpeedMode): Promise<void>;
+  /** Nudge the nozzle up (+) or down (−) by mm, right away, even mid-print. null puts the offset back to 0. */ nudgeZ(mm: number | null): Promise<void>;
   load(spool: Spool): Promise<void>; unload(): Promise<void>;
   /** Fix the saved details without moving any filament; null means nothing is loaded. */
   saveSpool(spool: Spool | null): Promise<void>;

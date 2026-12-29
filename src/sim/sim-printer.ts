@@ -56,7 +56,7 @@ export function createSim(id: PrinterId, opts: SimOptions = {}): SimPrinter {
   // ---- the model ----
   let phase: Phase, stage: Stage, error: string | null, homedXY: boolean, homedZ: boolean, moving: boolean;
   let pos = { ...HOME }, goal = { ...HOME };
-  let nozzle: Heat, bed: Heat, fan: number, light: boolean, speed: SpeedMode;
+  let nozzle: Heat, bed: Heat, fan: number, light: boolean, speed: SpeedMode, zOffset = 0;
   let jm: JobModel | null, lastFile: PrintFile | null, spool: Spool | null, filament: FilamentRun | null;
   let saved = { x: 0, y: 0, z: 0, nozzle: 0, bed: 0 };
   let act: Act | null, waitT: number, waitFn: (() => boolean) | null, lock: boolean;
@@ -72,7 +72,7 @@ export function createSim(id: PrinterId, opts: SimOptions = {}): SimPrinter {
     if (forgetSpool) store.remove(spoolKey);
     phase = "idle"; stage = null; error = null; homedXY = false; homedZ = false; moving = false;
     pos = { ...HOME }; goal = { ...HOME };
-    nozzle = { now: AMBIENT, target: 0 }; bed = { now: AMBIENT, target: 0 }; fan = 0; light = false; speed = "standard";
+    nozzle = { now: AMBIENT, target: 0 }; bed = { now: AMBIENT, target: 0 }; fan = 0; light = false; speed = "standard"; zOffset = 0;
     jm = null; lastFile = files[0] ?? null; spool = readSpool(); filament = null;
     act = null; waitT = 0; waitFn = null; lock = false; linkLeft = 1; booting = false; angle = 0;
   }
@@ -104,7 +104,7 @@ export function createSim(id: PrinterId, opts: SimOptions = {}): SimPrinter {
     }
     return {
       id, name: cfg.name, code: cfg.code, link: booting || linkLeft > 0 ? "connecting" : "online", phase, stage, error,
-      nozzle: { now: r1(nozzle.now), target: nozzle.target }, bed: { now: r1(bed.now), target: bed.target }, fan, light, speed,
+      nozzle: { now: r1(nozzle.now), target: nozzle.target }, bed: { now: r1(bed.now), target: bed.target }, fan, light, speed, zOffset,
       homed: homed(), position: homed() ? { x: r1(pos.x), y: r1(pos.y), z: r1(pos.z) } : null, limits: LIM, moving,
       job, lastFile, spool, filament, network: { ssid: "Makerspace", ip: cfg.ip, bars: cfg.bars },
       versions: { klipper: cfg.klipper, moonraker: "v0.9.3", screen: "0.1.0" },
@@ -448,6 +448,7 @@ export function createSim(id: PrinterId, opts: SimOptions = {}): SimPrinter {
     async setFan(p) { ok(); fan = Math.min(100, Math.max(0, Math.round(p))); await done(); },
     async setLight(on) { ok(); light = on; await done(); },
     async setSpeed(m) { ok(); speed = m; await done(); },
+    async nudgeZ(mm) { ok(); zOffset = mm === null ? 0 : Math.round((zOffset + mm) * 1000) / 1000; await done(); },
 
     async load(next) {
       filamentOk();

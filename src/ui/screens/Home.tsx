@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { duration, grams } from "../../logic/format";
-import { FanCell, HeatCell, LightCell, SpeedCell } from "../parts/Cells";
+import { FanCell, HeatCell, LightCell, SpeedCell, ZOffsetCell } from "../parts/Cells";
 import { Button, Confirm, Thumb } from "../parts/controls";
 import { Icon } from "../parts/Icon";
 import { EmergencyStop, MotorsOff } from "../parts/Safety";
@@ -134,7 +134,7 @@ function Printing() {
   );
 }
 
-const Readings = () => <div class="card ruled cells across"><HeatCell which="nozzle" /><HeatCell which="bed" /><FanCell /><LightCell /><SpeedCell /></div>;
+const Readings = () => <div class="card ruled cells across"><HeatCell which="nozzle" /><HeatCell which="bed" /><FanCell /><LightCell /><SpeedCell /><ZOffsetCell /></div>;
 
 /** Finished or stopped: what came of it, then back to idle. */
 function Over() {
