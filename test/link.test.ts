@@ -492,6 +492,12 @@ describe("filament", () => {
     expect(b.p.get().filament).toBeNull(); expect(b.troubles[0]).toMatch(/Unloading failed/);
     b.p.dispose();
   });
+  it("a finished one whose macro says so with echo: is not picked up, nor an old one during a print (November, 2026-12-29)", async () => {
+    const a = await rig((s) => { s.store = [{ message: "UNLOAD_FILAMENT TEMP=205", type: "command", time: 1 }, { message: "echo: Filament unloaded. Pull it out of the extruder.", type: "response", time: 2 }]; s.status.extruder.target = 205; });
+    expect(a.p.get().filament).toBeNull(); a.p.dispose();
+    const b = await rig((s) => { s.store = [{ message: "LOAD_FILAMENT TEMP=220", type: "command", time: 1 }]; s.status.extruder.target = 220; s.status.print_stats.state = "printing"; });
+    expect(b.p.get().filament).toBeNull(); b.p.dispose();
+  });
 });
 
 describe("spool database", () => {

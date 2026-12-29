@@ -545,7 +545,9 @@ export function createMoonraker(base: string, opts: MoonrakerOptions = {}): Prin
       let at = -1;
       store.forEach((e, i) => { if (e.type === "command" && /^(LOAD|UNLOAD)_FILAMENT\b/i.test(String(e.message))) at = i; });
       if (at < 0 || run) return;
-      for (const e of store.slice(at + 1)) if (e.type === "response" && /^(Filament (loaded|unloaded)|!!|\/\/ Klipper state)/.test(String(e.message))) return;
+      // A load or unload during a print only happens while it is paused: anything older in the history is long over.
+      if (st.print_stats?.state === "printing" && !st.pause_resume?.is_paused) return;
+      for (const e of store.slice(at + 1)) if (e.type === "response" && /^(?:echo:\s*|\/\/\s*)?(Filament (loaded|unloaded)|!!|Klipper state)/i.test(String(e.message))) return;
       const cmd = String(store[at]!.message), kind = /^LOAD/i.test(cmd) ? "load" : "unload", heatTo = n(Number(/TEMP=(\d+)/i.exec(cmd)?.[1]), DEFAULT_LOAD);
       if (!(n(st.extruder?.target) > 0 || st.idle_timeout?.state === "Printing" || Math.abs(n(st.motion_report?.live_extruder_velocity)) > 0)) return;
       let rec: J = null;

@@ -55,7 +55,8 @@ const zWords = (z: number) => `${z > 0 ? "+" : z < 0 ? "−" : ""}${Math.abs(z).
 /** The live Z offset: nudge the nozzle up or down while it prints, like the first-layer calibration. */
 export function ZOffsetCell() {
   const printer = usePrinter();
-  const z = useP((s) => s.zOffset), usable = useReach();
+  // During the start-up macro Klipper holds the command back until the macro ends, so it only works once printing.
+  const z = useP((s) => s.zOffset), usable = useP((s) => s.link === "online" && (s.phase === "printing" || s.phase === "paused"));
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return <>

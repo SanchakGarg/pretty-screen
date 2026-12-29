@@ -25,13 +25,15 @@ export function EmergencyStop() {
     setState("holding"); after(HOLD, fire);
   };
   const up = () => { if (state === "holding") hint(); };
+  // The system may cancel a long touch (it reads it as a long-press): that is not letting go, so the hold carries on.
+  const cancelled = () => {};
   const move = (e: PointerEvent) => {
     if (state !== "holding") return;
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), slack = 16;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), slack = 40;
     if (e.clientX < r.left - slack || e.clientX > r.right + slack || e.clientY < r.top - slack || e.clientY > r.bottom + slack) hint();
   };
   return (
-    <button type="button" class={`halt ${state}`} disabled={off} aria-label="Emergency stop, hold to use" onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerMove={move} onContextMenu={(e) => e.preventDefault()}>
+    <button type="button" class={`halt ${state}`} disabled={off} aria-label="Emergency stop, hold to use" onPointerDown={down} onPointerUp={up} onPointerCancel={cancelled} onLostPointerCapture={cancelled} onPointerMove={move} onContextMenu={(e) => e.preventDefault()}>
       <i class="halt-fill" /><Icon name="halt" /><span aria-live="polite">{state === "hint" || state === "holding" ? "Hold to stop" : state === "sent" ? "Stopping" : "Emergency stop"}</span>
     </button>
   );
